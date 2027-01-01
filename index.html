@@ -58,6 +58,7 @@ h1,h2,h3,p{margin:0}h1,h2{font-family:"Dela Gothic One","Zen Kaku Gothic New",sa
 .cd:disabled{opacity:1;background:#b6bec6;color:#39414a}
 .tr{font-size:13px;line-height:1.35;color:var(--dim)}.tr b{color:#1b2026;background:#dfe5ea;border-radius:3px;padding:0 6px;margin-right:6px}.cd .mvv{font-weight:700;color:#0a4f94}.mx .l{text-align:left;min-width:190px;font-size:13px}
 .mt{display:grid;gap:3px;font-size:13px;line-height:1.35}.mt b{background:#b8ff7a;color:#1b2026;border-radius:3px;padding:0 5px;margin-right:6px}.mt b.x{background:#ff9c8c}
+.uc{position:relative}.od{position:absolute;left:3px;top:3px;background:#ffc928;color:#1b2026;border-radius:3px;padding:0 5px;font-size:12px;font-weight:900}
 .nt{font-size:14px;color:var(--dim)}
 .gl{display:grid;gap:4px;margin:0;padding:0;list-style:none}.gl li{display:flex;gap:8px;align-items:center;font-weight:700}.gl button{min-height:40px;padding:2px 12px;flex:1;text-align:left;box-shadow:none}
 .row{display:flex;flex-wrap:wrap;gap:8px}.row button{flex:1 1 auto}
@@ -78,7 +79,7 @@ h1,h2,h3,p{margin:0}h1,h2{font-family:"Dela Gothic One","Zen Kaku Gothic New",sa
 .ph #home>div{padding:max(14px,var(--st)) max(20px,var(--sr)) max(12px,var(--sb)) max(24px,var(--sl));gap:8px}.ph #home h1{font-size:46px}.ph #home .m{grid-template-columns:1fr 1fr;width:330px;gap:8px}.ph #home .m button{min-height:46px;font-size:16px}
 .ph #pan{padding:max(8px,var(--st)) max(10px,var(--sr)) max(8px,var(--sb)) max(10px,var(--sl))}.ph #pan>div{padding:12px 16px;gap:10px}.ph #pan h2{font-size:22px}.ph .res h2{font-size:36px!important}.ph .res .st{font-size:30px}
 </style>
-<div id="game" hidden><div id="hud"></div><div id="map"><canvas id="base"></canvas><canvas id="top"></canvas><div id="toast" aria-live="polite"></div><div id="zm"><button id="zi" aria-label="拡大">＋</button><button id="zo" aria-label="縮小">−</button></div><div id="fab"><button id="bNx">次の部隊</button><button id="bEn" class="r">ターン終了</button></div><div id="cut" hidden><canvas id="cc"></canvas></div></div><div id="dock"></div></div>
+<div id="game" hidden><div id="hud"></div><div id="map"><canvas id="base"></canvas><canvas id="top"></canvas><div id="toast" aria-live="polite"></div><div id="zm"><button id="zi" aria-label="拡大">＋</button><button id="zo" aria-label="縮小">−</button></div><div id="fab"><button id="bUn" hidden>移動を戻す</button><button id="bNx">次の部隊</button><button id="bEn" class="r">ターン終了</button></div><div id="cut" hidden><canvas id="cc"></canvas></div></div><div id="dock"></div></div>
 <style>
 #pan{position:fixed;inset:0;z-index:9;background:#0c1014cc;display:grid;place-items:center;padding:12px}
 #pan>div{background:var(--ol);width:min(880px,100%);max-height:100%;overflow:auto;border-radius:10px;padding:clamp(14px,3vw,28px);display:grid;gap:16px}
@@ -211,7 +212,7 @@ const CH=['枢軸国戦役','連合国戦役','冷戦'];
 
 /* ===== 3. 戦闘の開始 ===== */
 let S=null;                                    // 進行中の戦闘
-let PF={medal:0,total:0,gens:['holt'],perk:{},won:{},conq:{},opt:{fx:1,snd:1,spd:1}};
+let PF={medal:0,total:0,gens:['holt'],perk:{},won:{},conq:{},opt:{fx:1,snd:1,spd:1,cf:1}};
 let uid=1;
 const mk=(t,n)=>({id:uid++,t,n,hp:UT[t].hp,x:0,mp:0,ok:0});
 const pick=(w,r)=>{let s=w.reduce((a,b)=>a+b,0)*r;for(let i=0;i<w.length;i++){s-=w[i];if(s<0)return i}return 0};
@@ -340,7 +341,8 @@ function shield(u,i,by,at){let q=1;const P=S.p[i],T=UT[u.t],siege=by&&UT[by.t].c
   if(boat(u,i))q*=at?1.2:1.7;q*=1-.05*pk(u.n,'def');if(u.g==='sokl')q*=.75;if(u.g==='mont')q*=.85;if(u.g==='gaul')q*=.9;if(u.g==='nimi'&&T.sea)q*=.7;if(u.g==='haya'&&T.sea)q*=.9;
   return Math.max(.35,q)}
 const flank=(n,i,from)=>Math.min(3,L[i].a.filter(j=>j!==from&&inPlay(j)&&S.p[j].u.some(u=>pal(n,u.n))).length);
-function best(i){const u=S.p[i].u;return u.slice().sort((a,b)=>b.hp*UT[b.t].d-a.hp*UT[a.t].d)[0]}  // 守りに立つ部隊
+const best=i=>S.p[i].u[0];   // 先頭の部隊が攻撃を受ける。倒れたら次の部隊が前に出る
+const tough=u=>u.hp*UT[u.t].d*(u.hp<UT[u.t].hp*.35?.3:1);
 function targets(u,i){if(!u.ok)return[];const T=UT[u.t],o=[],see=new Set(L[i].a);
   if(T.rg)L[i].a.filter(j=>inPlay(j)&&(T.sea?L[j].sea:!L[j].sea)).forEach(j=>L[j].a.forEach(k=>see.add(k)));
   see.delete(i);
@@ -469,6 +471,7 @@ function*aiTurn(n){
   if(N.m>150){const i=mineP.filter(i=>!S.p[i].b&&!threat(i)).sort((a,b)=>S.p[b].c+S.p[b].f-S.p[a].c-S.p[a].f+R()*4-2)[0];
     if(i){const f=R()<.5?'city':'fac';if(!facNo(n,i,f))yield facGo(n,i,f)}}
   for(const i of mineP)if(threat(i)&&N.i>140&&S.p[i].c>1&&R()<.3&&!facNo(n,i,'fort')){yield facGo(n,i,'fort');break}
+  for(const i of S.act){const a=S.p[i].u;if(a.length>1&&a.every(u=>u.n===n)&&n!==S.me)a.sort((x,y)=>tough(y)-tough(x))}   // AIは丈夫な部隊を先頭に置く
   if(N.m>260&&R()<.6){teGo(n,['inf','gun','arm','arm','air'][R()*5|0])}
 }
 
@@ -605,7 +608,7 @@ const sv=(k,v)=>{try{localStorage.setItem('hanto1_'+k,JSON.stringify(v))}catch(e
 const ld=k=>{try{return JSON.parse(localStorage.getItem('hanto1_'+k))}catch(e){return null}};
 const okb=()=>{const b=ld('bt');return b&&b.S&&b.S.v===2?b:null};
 const savePF=()=>sv('pf',PF),saveS=()=>{if(S)sv('bt',S.over?null:{S,uid})};
-const usePF=p=>{if(p&&typeof p==='object'&&Array.isArray(p.gens)){PF=Object.assign(PF,p);PF.gens=PF.gens.filter(k=>GEN[k]);PF.opt=Object.assign({fx:1,snd:1,spd:1},p.opt)}};
+const usePF=p=>{if(p&&typeof p==='object'&&Array.isArray(p.gens)){PF=Object.assign(PF,p);PF.gens=PF.gens.filter(k=>GEN[k]);PF.opt=Object.assign({fx:1,snd:1,spd:1,cf:1},p.opt)}};
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 
@@ -688,6 +691,7 @@ function arrow(g,a,b,c){const[x0,y0]=upos(a),[x1,y1]=upos(b),l=Math.hypot(x1-x0,
 function txt(g,s,x,y,c,f=17){g.font=`900 ${f}px "Zen Kaku Gothic New",sans-serif`;g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';g.lineWidth=5;g.strokeStyle='#12161a';g.strokeText(s,x,y);g.fillStyle=c;g.fillText(s,x,y)}
 function drawTop(now){const g=tg;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,top_.width,top_.height);if(!S)return;wt(g);
   if(sel){g.strokeStyle='#ffffff';g.lineWidth=5;g.stroke(L[sel].P);g.fillStyle='#ffffff33';g.fill(L[sel].P)}
+  if(pv){g.strokeStyle='#ffc928';g.lineWidth=6;g.stroke(L[pv].P)}
   if(air){const s=new Set(airT(S.me,sel,air));s.forEach(j=>{g.fillStyle='#e4462b66';g.fill(L[j].P)});g.strokeStyle='#ffffff';g.setLineDash([12,10]);g.lineWidth=2.5;g.beginPath();g.arc(L[sel].x,L[sel].y,rng(S.me),0,7);g.stroke();g.setLineDash([])}
   for(const k in RE){g.fillStyle='#3aa0f066';g.fill(L[k].P)}TG.forEach(k=>{g.fillStyle='#e4462b66';g.fill(L[k].P)});
   if(U){g.strokeStyle='#ffffff';g.lineWidth=2;for(const k in RE){g.stroke(L[k].P);const[x,y]=upos(k);if(!S.p[k].u.length){ci(g,'#ffffff',x,y-4,6.5);ci(g,'#0a4f94',x,y-4,4.6)}}}
@@ -761,20 +765,22 @@ const zc=k=>zoom(k,VW/2,VH/2);$('zi').onclick=()=>zc(1.3);$('zo').onclick=()=>zc
 function hit(cx,cy){const x=cam.x+(cx-VW/2)/cam.z,y=cam.y+(cy-VH/2)/cam.z;let b=null,bd=26;
   for(const i of S.act){const d=Math.hypot(L[i].x-x,L[i].y-10-y);if(d<bd){bd=d;b=i}}if(b)return b;
   tg.setTransform(1,0,0,1,0,0);return S.act.find(i=>tg.isPointInPath(L[i].P,x,y))||null}
-function choose(i,u){sel=i;air=null;U=u||null;RE={};TG=[];if(U&&U.n===S.me&&!busy){RE=reach(U,i);TG=targets(U,i)}dT=1;dock()}
+let pv=null;                                   // 行き先・攻撃先として下見しているマス
+function choose(i,u){pv=null;sel=i;air=null;U=u||null;RE={};TG=[];if(U&&U.n===S.me&&!busy){RE=reach(U,i);TG=targets(U,i)}dT=1;dock()}
 function clear(){choose(null)}
-async function act(f,cost){busy=1;const ev=f();await play(ev);busy=0;dB=dT=1;hud();if(judge())return finish();saveS();return ev}
+async function act(f,cost){pv=null;busy=1;const ev=f();await play(ev);busy=0;dB=dT=1;hud();if(judge())return finish();saveS();return ev}
 async function tap(cx,cy){if(busy||!S||S.over)return;const i=hit(cx,cy);if(!i)return clear();
   if(air){const k=air,f=sel;if(airT(S.me,sel,k).includes(i)){undo=null;await act(()=>airGo(S.me,f,k,i));if(S&&!S.over)choose(f)}else{air=null;dT=1;dock()}return}
-  if(U&&U.n===S.me){const u=U,f=sel;
-    if(TG.includes(i)){undo=null;RE={};TG=[];U=null;sel=null;await act(()=>doAttack(u,f,i));if(S&&!S.over){const at=S.act.find(k=>S.p[k].u.includes(u));if(at&&u.ok)choose(at,u);else choose(at||f)}return}
-    if(RE[i]){undo=JSON.stringify({S,uid});const R=RE;RE={};TG=[];U=null;sel=null;snd('tap');await act(()=>doMove(u,f,i,R));if(S&&!S.over)choose(i,S.p[i].u.includes(u)&&u.ok?u:null);return}}
+  if(U&&U.n===S.me&&(TG.includes(i)||RE[i])){if(PF.opt.cf===0||pv===i)return exec(i);pv=i;snd('tap');dT=1;dock();return}
   snd('tap');const a=S.p[i].u.filter(u=>u.n===S.me);
-  if(sel===i&&U){const n=a[a.indexOf(U)+1];choose(i,n||null)}else choose(i,a.find(u=>u.ok)||null)}
+  if(sel===i&&!pv&&a.length){const n=a[a.indexOf(U)+1];choose(i,n||null)}else choose(i,null)}
+async function exec(i){if(busy||!U)return;{const u=U,f=sel;
+    if(TG.includes(i)){undo=null;RE={};TG=[];U=null;sel=null;await act(()=>doAttack(u,f,i));if(S&&!S.over){const at=S.act.find(k=>S.p[k].u.includes(u));if(at&&u.ok)choose(at,u);else choose(at||f)}return}
+    if(RE[i]){undo=JSON.stringify({S,uid});const R=RE;RE={};TG=[];U=null;sel=null;snd('tap');await act(()=>doMove(u,f,i,R));if(S&&!S.over)choose(i,S.p[i].u.includes(u)&&u.ok?u:null);return}}}
 function doUndo(){if(!undo||busy)return;const o=JSON.parse(undo);S=o.S;uid=o.uid;undo=null;dB=1;clear();hud();saveS()}
 const waiting=()=>{const a=[];for(const i of S.act)for(const u of S.p[i].u)if(u.n===S.me&&u.ok&&!u.z)a.push([i,u]);return a};
 $('bNx').onclick=async()=>{if(busy)return;const a=waiting();if(!a.length)return;let k=U?a.findIndex(x=>x[1]===U)+1:0;const[i,u]=a[k%a.length];choose(i,u);if(!seen(i))await pan(i)};
-$('bEn').onclick=endTurn;
+$('bEn').onclick=endTurn;$('bUn').onclick=doUndo;
 async function endTurn(){if(busy||!S||S.over)return;clear();undo=null;busy=1;snd('go');hud();
   for(const n of S.order.slice()){if(n===S.me||!live(n))continue;S.cur=n;hud();begin(n);for(const ev of aiTurn(n)){await play(ev,1);if(judge())break}await wait(0);if(S.over)break}
   S.cur=null;if(!judge()){S.turn++;for(const n in S.nat){const N=S.nat[n];if(N.en===S.turn&&N.en>1&&side(n)!=='n'&&!N.dead){const s=`${NAT[n].n}が${S.tl[N.s]}として参戦`;toast(s,4200);S.log.unshift(`${S.turn}ターン目 ${s}`)}}
@@ -787,20 +793,21 @@ const cv=(t,n,h)=>`<canvas data-s="${t}" data-n="${n}"></canvas>`;
 function paint(root){root.querySelectorAll('canvas[data-s]').forEach(c=>{const w=c.clientWidth||110,h=c.clientHeight||48;c.width=w*2;c.height=h*2;const g=c.getContext('2d'),t=c.dataset.s;g.scale(2,2);const k=Math.min(w/86,h/(t==='bat'||t==='cvn'||t==='para'?52:40));spr(g,t,c.dataset.n,w/2-2,h-(AIR[t]&&t!=='para'?h*.42:4),k)})}
 function hud(){if(!S)return;const N=S.nat[S.me],[m,i]=income(S.me),w=waiting().length;
   $('hud').innerHTML=`${flag(S.cur||S.me)}<b>${S.cur?NAT[S.cur].n+'が行動中':NAT[S.me].n}</b><span class="cur"><small>ターン</small><b>${S.turn}${S.T?' / '+S.T:''}</b></span><span class="cur"><small>資金</small><b>${N.m}</b><small>+${m}</small></span><span class="cur"><small>工業力</small><b>${N.i}</b><small>+${i}</small></span><span class="sp"></span><button id="bRe" ${busy?'disabled':''}>研究</button><button id="bMe" ${busy?'disabled':''}>メニュー</button>`;
-  $('bRe').onclick=pTech;$('bMe').onclick=pMenu;$('bEn').disabled=$('bNx').disabled=!!busy;$('bNx').textContent=w?`次の部隊 ${w}`:'全部隊 行動済み';if(!w)$('bNx').disabled=true}
+  $('bRe').onclick=pTech;$('bMe').onclick=pMenu;$('bEn').disabled=$('bNx').disabled=!!busy;$('bUn').hidden=!undo||!!busy;$('bNx').textContent=w?`次の部隊 ${w}`:'全部隊 行動済み';if(!w)$('bNx').disabled=true}
 const goalLi=()=>S.goals.map(i=>`<li>${flag(own(i))&&`<span style="width:30px;height:20px;flex:none;display:block">${flag(own(i))}</span>`}<button data-go="${i}">${side(own(i))===side(S.me)?'占領済み ':''}${L[i].n}</button></li>`).join('');
 const lk=t=>{const a=names(t,1),b=names(t,-1);return`<p class="mt">${a?`<span><b>有利</b>${a}</span>`:''}${b?`<span><b class="x">不利</b>${b}</span>`:''}</p>`};
-function dock(){const d=$('dock');if(!S)return;let h='';
-  if(!sel){h=`<div class="hd">${flag(S.me)}<div><h2>作戦目標</h2><small>${S.T?`${S.T}ターン以内にすべて占領`:'敵陣営の首都をすべて占領'}</small></div></div><ul class="gl">${goalLi()}</ul><p class="nt">緑の点がある部隊はまだ動けます。部隊をタップすると、青く光る場所が移動先、赤い矢印が攻撃先です。自国の都市をタップすると部隊を生産できます。</p>${undo?'<button data-a="undo">移動を取り消す</button>':''}`}
-  else{const i=sel,P=S.p[i],p=L[i],n=P.o,my=n===S.me;
+function dock(){const d=$('dock');if(!S)return;$('bUn').hidden=!undo||!!busy;let h='';
+  if(!sel){h=`<div class="hd">${flag(S.me)}<div><h2>作戦目標</h2><small>${S.T?`${S.T}ターン以内にすべて占領`:'敵陣営の首都をすべて占領'}</small></div></div><ul class="gl">${goalLi()}</ul><p class="nt">緑の点がある部隊はまだ動けます。部隊をタップすると、青く光る場所が移動先、赤い矢印が攻撃先です。1回押すと下見、もう1回押すと実行します。自国の都市をタップすると部隊を生産できます。</p>${undo?'<button data-a="undo">移動を取り消す</button>':''}`}
+  else{const i=pv||sel,P=S.p[i],p=L[i],n=P.o,my=n===S.me;
     if(p.sea)h=`<div class="hd"><div><h2>${p.n}</h2><small>海域</small></div></div>`;
     else h=`<div class="hd">${flag(n)}<div><h2>${p.n}</h2><small>${NAT[n].n}、${side(n)==='n'?'中立':live(n)?S.tl[side(n)]:S.tl[side(n)]+'寄り、未参戦'}</small></div></div><p class="tr"><b>${ter(i).n}</b>${ter(i).t}</p><div class="pv">${P.c?`<span>都市 <i>${pips(P.c,5)}</i></span><span>工場 <i>${pips(P.f,5)}</i></span>`:''}${P.t?`<span>要塞 <i>${pips(P.t,3)}</i></span>`:''}${port(i)?'<span>港</span>':''}${P.r?'<span>飛行場</span>':''}${P.aa?'<span>対空砲</span>':''}</div>`;
-    if(P.u.length)h+=`<div class="us">${P.u.map((u,k)=>`<button class="uc ${u===U?'on':''}" data-u="${k}">${cv(look(u,i),u.n)}${boat(u,i)?UT[u.t].n+'(輸送)':UT[u.t].n}${u.g?' ★':''}<br>${u.hp} / ${UT[u.t].hp}<div class="bar"><i style="width:${u.hp/UT[u.t].hp*100}%"></i></div></button>`).join('')}</div>`;
+    if(P.u.length)h+=`${P.u.length>1?'<p class="nt">左から順に攻撃を受けます。</p>':''}<div class="us">${P.u.map((u,k)=>`<button class="uc ${u===U?'on':''}" data-u="${k}">${P.u.length>1?`<span class="od">${k?k+1:'先頭'}</span>`:''}${cv(look(u,i),u.n)}${boat(u,i)?UT[u.t].n+'(輸送)':UT[u.t].n}${u.g?' ★':''}<br>${u.hp} / ${UT[u.t].hp}<div class="bar"><i style="width:${u.hp/UT[u.t].hp*100}%"></i></div></button>`).join('')}</div>`;
     if(P.u.length&&cut(i))h+=`<p class="nt">補給を断たれています。毎ターン体力が減ります。</p>`;
-    if(U&&U.n===S.me){const v=Math.min(5,U.x/1|0);h+=`<p class="nt">攻撃 ${Math.round(pow(U,i))}、反撃 ${Math.round(pow(U,i,1))}、移動力 ${U.mp}、経験 ${v}/5。${U.g?`${GEN[U.g].n}が指揮(${GEN[U.g].tr})。`:''}${UT[U.t].t}。</p>${lk(U.t)}<div class="row">${U.g?'':`<button data-a="gen">指揮官を配属</button>`}${U.ok?'<button data-a="wait">待機</button>':''}${undo?'<button data-a="undo">移動を取り消す</button>':''}</div>`}
+    if(pv){const t=TG.includes(i),o=t&&odds(U,sel,i);h=(t?`<button class="r" data-a="go">攻撃する(−${Math.round(Math.min(o.a,o.d.hp))}${o.c>0?`、反撃 −${Math.round(Math.min(o.c,U.hp))}`:''})</button>`:`<button class="r" data-a="go">${UT[U.t].n}をここへ移動</button>`)+`<button data-a="nopv">やめる</button>`+h+(P.u.some(u=>u.n===S.me)?'<p class="nt">駒を押すと、その部隊に切り替わります。</p>':'')}
+    else if(U&&U.n===S.me){const v=Math.min(5,U.x/1|0);h+=`<p class="nt">攻撃 ${Math.round(pow(U,i))}、反撃 ${Math.round(pow(U,i,1))}、移動力 ${U.mp}、経験 ${v}/5。${U.g?`${GEN[U.g].n}が指揮(${GEN[U.g].tr})。`:''}${UT[U.t].t}。</p>${lk(U.t)}<div class="row">${U.g?'':`<button data-a="gen">指揮官を配属</button>`}${P.u.length>1&&P.u[0]!==U?'<button data-a="front">先頭に置く</button>':''}${U.ok?'<button data-a="wait">待機</button>':''}${undo?'<button data-a="undo">移動を取り消す</button>':''}</div>`}
     else if(undo)h+='<button data-a="undo">移動を取り消す</button>';
     if(!p.sea&&!my&&side(n)!==side(S.me)&&!live(n))h+=`<button class="r" data-a="war">${NAT[n].n}に宣戦布告</button><p class="nt">中立国を攻めるには宣戦が必要です。相手は敵陣営に加わります。</p>`;
-    if(my&&!busy){const T=P.c?[['l','陸軍'],['a','航空'],['f','施設']]:[['f','施設']];if(P.c&&port(i))T.splice(1,0,['s','海軍']);if(!T.some(t=>t[0]===tab))tab='l';
+    if(my&&!busy&&!pv){const T=P.c?[['l','陸軍'],['a','航空'],['f','施設']]:[['f','施設']];if(P.c&&port(i))T.splice(1,0,['s','海軍']);if(!T.some(t=>t[0]===tab))tab='l';
       h+=`<div class="tabs">${T.map(t=>`<button data-t="${t[0]}" class="${t[0]===tab?'on':''}">${t[1]}</button>`).join('')}</div><div class="cards">`;
       const card=(k,a,o,m,q,no,x='')=>`<button class="cd" data-c="${a}:${k}" ${no?'disabled':''}>${cv(k,S.me)}<b>${o.n}${x}</b>${UT[k]&&model(k,S.me)[1]?`<small>${model(k,S.me)[1]}</small>`:''}<span>${o.t}</span>${a==='u'?`<span class="mvv">移動力 ${o.mv}${o.rg?'、射程 2':''}</span>`:''}${no?`<em>${no}</em>`:''}<span class="co">資金${m} 工業${q}</span></button>`;
       if(tab==='l'||tab==='s')for(const k in UT){const o=UT[k];if(!!o.sea===(tab==='s'))h+=card(k,'u',o,o.m,o.i,whyNot(S.me,i,k))}
@@ -810,7 +817,8 @@ function dock(){const d=$('dock');if(!S)return;let h='';
     if(air)h=`<div class="hd"><div><h2>${AIR[air].n}</h2><small>赤く光る目標をタップ</small></div></div><button data-a="noair">やめる</button>`}
   const sc=d.querySelector('.cards')?.scrollLeft||0;d.innerHTML=h;const c=d.querySelector('.cards');if(c)c.scrollLeft=sc;paint(d)}
 $('dock').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||busy||b.disabled)return;const D=b.dataset;
-  if(D.go){choose(D.go);await pan(D.go)}else if(D.u){const u=S.p[sel].u[D.u];choose(sel,u===U?null:u)}else if(D.t){tab=D.t;snd('tap');dock()}
+  if(D.go){choose(D.go);await pan(D.go)}else if(D.u){const q=pv||sel,u=S.p[q].u[D.u];if(pv&&u.n!==S.me)return;choose(q,u===U?null:u)}
+  else if(D.a==='go')exec(pv);else if(D.a==='nopv'){pv=null;dT=1;dock()}else if(D.a==='front'){const a=S.p[sel].u;a.splice(a.indexOf(U),1);a.unshift(U);undo=null;snd('tap');hud();choose(sel,U);saveS()}else if(D.t){tab=D.t;snd('tap');dock()}
   else if(D.c){const[a,k]=D.c.split(':'),i=sel;if(a==='a'){air=k;U=null;RE={};TG=[];dT=1;dock();return}undo=null;await act(()=>a==='u'?build(S.me,i,k):facGo(S.me,i,k));choose(i)}
   else if(D.a==='undo')doUndo();else if(D.a==='noair'){air=null;dT=1;dock()}else if(D.a==='wait'){U.z=1;hud();choose(sel)}else if(D.a==='gen')pGen(U,sel);
   else if(D.a==='war'){const o=own(sel),i=sel;ask(`${NAT[o].n}に宣戦布告しますか?`,'相手は敵陣営に加わり、次のターンから攻めてきます。','宣戦布告',async()=>{undo=null;await act(()=>declare(S.me,o));choose(i)})}});
@@ -846,12 +854,12 @@ function pMenu(){const g={};S.act.forEach(i=>{if(!L[i].sea)g[own(i)]=(g[own(i)]|
   open_(tp('戦況')+`<div class="li">${ns.map(n=>`<div style="display:grid;grid-template-columns:30px 8.5em minmax(0,1fr) 2em;gap:10px;align-items:center"><span style="display:block;height:20px">${flag(n)}</span><span style="font-size:14px;font-weight:700">${NAT[n].n}${live(n)?'':'(未参戦)'}</span><span style="height:12px;border-radius:2px;width:${g[n]/mx*100}%;background:${side(n)===side(S.me)?'var(--blue)':'var(--red)'}"></span><b>${g[n]}</b></div>`).join('')}</div>${S.log.length?`<h3>記録</h3><ul>${S.log.slice(0,8).map(s=>`<li>${s}</li>`).join('')}</ul>`:''}<div class="row"><button id="q1">遊び方</button><button id="q2">設定</button><button id="q3">保存してタイトルへ</button><button class="r" id="q4">撤退する</button></div>`);
   $('q1').onclick=pHelp;$('q2').onclick=pSet;$('q3').onclick=()=>{saveS();shut();home()};$('q4').onclick=()=>ask('撤退しますか?','この戦闘は敗北になります。','撤退',()=>{S.over=2;finish()})}
 function pSet(){const o=PF.opt,sg=(k,a)=>`<div class="tabs" data-k="${k}">${a.map(([v,n])=>`<button data-v="${v}" class="${o[k]===v?'on':''}">${n}</button>`).join('')}</div>`;
-  open_(tp('設定')+`<h3>戦闘シーン</h3>${sg('fx',[[1,'表示する'],[0,'省略する']])}<h3>敵ターンの速さ</h3>${sg('spd',[[1,'標準'],[2,'速い'],[3,'最速']])}<h3>効果音</h3>${sg('snd',[[1,'鳴らす'],[0,'消す']])}<h3>記録の引っ越し</h3><p class="nt">進み具合はこのブラウザに保存されます。別の端末へ移すときは、この文字列をコピーして、移した先に貼り付けて読み込んでください。</p><textarea id="code" aria-label="記録コード">${btoa(encodeURIComponent(JSON.stringify(PF)))}</textarea><div class="row"><button id="cp">コピー</button><button id="im">貼り付けた記録を読み込む</button></div><p class="nt" id="ms" aria-live="polite"></p>`);
+  open_(tp('設定')+`<h3>移動と攻撃の操作</h3>${sg('cf',[[1,'2回押して実行'],[0,'1回で実行']])}<p class="nt">「2回押して実行」なら、1回目は下見だけです。どのマスを押しても駒は動きません。</p><h3>戦闘シーン</h3>${sg('fx',[[1,'表示する'],[0,'省略する']])}<h3>敵ターンの速さ</h3>${sg('spd',[[1,'標準'],[2,'速い'],[3,'最速']])}<h3>効果音</h3>${sg('snd',[[1,'鳴らす'],[0,'消す']])}<h3>記録の引っ越し</h3><p class="nt">進み具合はこのブラウザに保存されます。別の端末へ移すときは、この文字列をコピーして、移した先に貼り付けて読み込んでください。</p><textarea id="code" aria-label="記録コード">${btoa(encodeURIComponent(JSON.stringify(PF)))}</textarea><div class="row"><button id="cp">コピー</button><button id="im">貼り付けた記録を読み込む</button></div><p class="nt" id="ms" aria-live="polite"></p>`);
   pb.querySelectorAll('[data-k]').forEach(r=>r.onclick=e=>{const b=e.target.closest('button');if(!b)return;o[r.dataset.k]=+b.dataset.v;savePF();r.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b))});
   $('cp').onclick=()=>navigator.clipboard.writeText($('code').value).then(()=>$('ms').textContent='コピーしました',()=>{$('code').select();$('ms').textContent='選択しました。手動でコピーしてください'});
   $('im').onclick=()=>{try{const p=JSON.parse(decodeURIComponent(atob($('code').value.trim())));if(!Array.isArray(p.gens)||!Number.isFinite(p.medal)||!Number.isFinite(p.total))throw 0;usePF(p);savePF();prof();$('ms').textContent='読み込みました'}catch(e){$('ms').textContent='読み込めませんでした。文字列が途中で切れていないか確認してください'}}}
 const mtab=a=>`<div class="mw"><table class="mx"><tr><th></th>${a.map(t=>`<th>${UT[t].n}</th>`).join('')}</tr>${a.map(t=>`<tr><th>${UT[t].n}</th>${a.map(d=>{const m=MT[t][d];return`<td class="${m>=1.2?'g':m<=.8?'b':''}">${m>=1.45?'◎':m>=1.2?'○':m<=.6?'×':m<=.8?'△':'−'}</td>`}).join('')}</tr>`).join('')}</table></div>`;
-function pHelp(){open_(tp('遊び方')+`<ol><li><b>動かす。</b>部隊をタップすると、青く光る場所が移動先、赤い矢印が攻撃先。赤い矢印の上の数字は、与える損害と受ける反撃の予想です。</li><li><b>占領する。</b>敵のいない敵地に入れば自分の領土になります。守備隊を全滅させると、歩兵と装甲部隊はそのまま進駐します。</li><li><b>生産する。</b>自国の都市をタップし、カードを選びます。1つの都市で1ターンに1回。戦車は工場Lv2、重戦車とロケット砲はLv3が必要です。</li><li><b>海を渡る。</b>港のある地域から海へ出ると輸送船になります。とても脆いので、先に軍艦で海を押さえましょう。</li><li><b>ターン終了。</b>収入が入り、部隊が少し回復します。</li></ol><h3>兵器の相性</h3><p>左の兵器が、上の相手を攻撃したときの威力です。◎は大きく有利、○は有利、△は不利、×は大きく不利。</p>${mtab(['inf','car','art','tnk','hvy','rkt'])}${mtab(['des','sub','bat','cvn'])}<ul><li>中戦車と重戦車は、攻撃で敵を撃破するたびに、もう一度行動できます。撃破し続ける限り、回数の上限はありません。野砲で弱らせてから戦車を出すのがコツです。</li><li>野砲とロケット砲は、要塞の守りを半分にします。ロケット砲は2マス先まで届きます。</li></ul><h3>移動力と地形</h3><p>1ターンに使える移動力は、${LT.map(t=>UT[t].n+UT[t].mv).join('、')}。地形ごとに、入るのに使う移動力が違います。</p><div class="mw"><table class="mx"><tr><th></th><th>歩兵</th><th>砲</th><th>装甲</th><th>守り</th></tr>${Object.values(TER).map(t=>`<tr><th>${t.n}</th>${t.mv.map(v=>`<td class="${v>1?'b':''}">${v}</td>`).join('')}<td class="l">${t.t}</td></tr>`).join('')}</table></div><p>歩兵と砲は、敵の土地に入るとき移動力を1多く使います。部隊を生産できるのは都市だけです。</p><h3>勝つためのコツ</h3><ul><li>野砲とロケット砲は反撃を受けません。先に砲撃で削り、最後に戦車で突入します。</li><li>複数の方向から囲むと攻撃力が上がります(1方向ごとに+7%、最大21%)。</li><li>まわりをすべて敵に囲まれた部隊は補給が切れ、毎ターン弱ります。都市Lv4以上と港は例外です。</li><li>首都を落とし、領土を4割以下にすると、その国は降伏します。</li><li>勝って得た勲功で、指揮官を雇い、勲章を上げましょう。</li></ul><p class="nt">パソコンでは、Nで次の部隊、Eでターン終了、Zで移動の取り消し。ホイールで拡大縮小。</p>`)}
+function pHelp(){open_(tp('遊び方')+`<ol><li><b>動かす。</b>部隊をタップすると、青く光る場所が移動先、赤い矢印が攻撃先。1回目は下見で、もう1回同じマスを押すか、ボタンを押すと実行します。赤い矢印の上の数字は、与える損害と受ける反撃の予想です。</li><li><b>占領する。</b>敵のいない敵地に入れば自分の領土になります。1つのマスには3部隊まで入れ、攻撃は先頭の部隊から順に受けます。先頭は「先頭に置く」で変えられます。守備隊を全滅させると、歩兵と装甲部隊はそのまま進駐します。</li><li><b>生産する。</b>自国の都市をタップし、カードを選びます。1つの都市で1ターンに1回。戦車は工場Lv2、重戦車とロケット砲はLv3が必要です。</li><li><b>海を渡る。</b>港のある地域から海へ出ると輸送船になります。とても脆いので、先に軍艦で海を押さえましょう。</li><li><b>ターン終了。</b>収入が入り、部隊が少し回復します。</li></ol><h3>兵器の相性</h3><p>左の兵器が、上の相手を攻撃したときの威力です。◎は大きく有利、○は有利、△は不利、×は大きく不利。</p>${mtab(['inf','car','art','tnk','hvy','rkt'])}${mtab(['des','sub','bat','cvn'])}<ul><li>中戦車と重戦車は、攻撃で敵を撃破するたびに、もう一度行動できます。撃破し続ける限り、回数の上限はありません。野砲で弱らせてから戦車を出すのがコツです。</li><li>野砲とロケット砲は、要塞の守りを半分にします。ロケット砲は2マス先まで届きます。</li></ul><h3>移動力と地形</h3><p>1ターンに使える移動力は、${LT.map(t=>UT[t].n+UT[t].mv).join('、')}。地形ごとに、入るのに使う移動力が違います。</p><div class="mw"><table class="mx"><tr><th></th><th>歩兵</th><th>砲</th><th>装甲</th><th>守り</th></tr>${Object.values(TER).map(t=>`<tr><th>${t.n}</th>${t.mv.map(v=>`<td class="${v>1?'b':''}">${v}</td>`).join('')}<td class="l">${t.t}</td></tr>`).join('')}</table></div><p>歩兵と砲は、敵の土地に入るとき移動力を1多く使います。部隊を生産できるのは都市だけです。</p><h3>勝つためのコツ</h3><ul><li>野砲とロケット砲は反撃を受けません。先に砲撃で削り、最後に戦車で突入します。</li><li>複数の方向から囲むと攻撃力が上がります(1方向ごとに+7%、最大21%)。</li><li>まわりをすべて敵に囲まれた部隊は補給が切れ、毎ターン弱ります。都市Lv4以上と港は例外です。</li><li>首都を落とし、領土を4割以下にすると、その国は降伏します。</li><li>勝って得た勲功で、指揮官を雇い、勲章を上げましょう。</li></ul><p class="nt">パソコンでは、Nで次の部隊、Eでターン終了、Zで移動の取り消し。ホイールで拡大縮小。</p>`)}
 
 /* ===== 18. 進行 ===== */
 function prof(){$('pfl').textContent=`${RANK[rankOf(PF.total)][1]}、勲功 ${PF.medal}`;$('bGo').hidden=!okb()&&!(S&&!S.over)}
