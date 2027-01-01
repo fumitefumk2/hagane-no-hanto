@@ -59,6 +59,7 @@ h1,h2,h3,p{margin:0}h1,h2{font-family:"Dela Gothic One","Zen Kaku Gothic New",sa
 .tr{font-size:13px;line-height:1.35;color:var(--dim)}.tr b{color:#1b2026;background:#dfe5ea;border-radius:3px;padding:0 6px;margin-right:6px}.cd .mvv{font-weight:700;color:#0a4f94}.mx .l{text-align:left;min-width:190px;font-size:13px}
 .mt{display:grid;gap:3px;font-size:13px;line-height:1.35}.mt b{background:#b8ff7a;color:#1b2026;border-radius:3px;padding:0 5px;margin-right:6px}.mt b.x{background:#ff9c8c}
 .uc{position:relative}.od{position:absolute;left:3px;top:3px;background:#ffc928;color:#1b2026;border-radius:3px;padding:0 5px;font-size:12px;font-weight:900}
+.xp{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;font-size:14px}.xp b{color:#ffc928}.xp .bar{margin:0}.xp .bar i{background:#ffc928}.xp small{color:var(--dim);font-size:13px}.lvb{color:#ffc928}.uc.on .lvb{color:#a05a00}.inc{font-size:13px;color:var(--dim)}.inc b{color:var(--cr);margin-left:6px}
 .nt{font-size:14px;color:var(--dim)}
 .gl{display:grid;gap:4px;margin:0;padding:0;list-style:none}.gl li{display:flex;gap:8px;align-items:center;font-weight:700}.gl button{min-height:40px;padding:2px 12px;flex:1;text-align:left;box-shadow:none}
 .row{display:flex;flex-wrap:wrap;gap:8px}.row button{flex:1 1 auto}
@@ -134,9 +135,11 @@ des:{n:'駆逐艦',cls:'w',hp:110,a:38,d:34,mv:3,m:80,i:60,fac:1,sea:1,t:'潜水
 sub:{n:'潜水艦',cls:'b',hp:80,a:54,d:18,mv:2,m:85,i:70,fac:1,sea:1,t:'戦艦と空母に強い。反撃は駆逐艦からだけ'},
 bat:{n:'戦艦',cls:'w',hp:230,a:62,d:58,mv:2,m:170,i:150,fac:3,sea:1,t:'沿岸の敵を艦砲射撃できる'},
 cvn:{n:'空母',cls:'w',hp:180,a:56,d:20,mv:2,m:210,i:180,fac:3,sea:1,rg:2,t:'2つ先まで反撃なしで攻撃。戦艦に強い'}};
+/* 段階ごとの毎ターン収入。CM=都市の資金, IM=工場の工業力(添字が段階) */
+const CM=[1,8,16,27,40,56],IM=[1,7,15,25,37,51];
 const FAC={
-city:{n:'都市拡張',m:l=>70*(l+1),i:l=>20*l,max:5,t:'収入と回復、守りが上がる'},
-fac:{n:'工場建設',m:l=>60*(l+1),i:l=>25*l,max:5,t:'工業力が増え、上位兵器を解禁'},
+city:{n:'都市を強化',m:l=>[40,75,100,125,155,0][l],i:l=>0,max:5,t:'資金収入、回復、守りが上がる'},
+fac:{n:'工場を強化',m:l=>[45,70,90,115,140,0][l],i:l=>0,max:5,t:'工業力が増え、上位兵器を解禁'},
 fort:{n:'要塞',m:l=>45*(l+1),i:l=>50*(l+1),max:3,t:'受ける損害を減らし反撃する'},
 air:{n:'飛行場',m:l=>110,i:l=>70,max:1,t:'空爆と空挺ができるようになる'},
 aa:{n:'対空砲',m:l=>45,i:l=>45,max:1,t:'空爆の被害を半分にする'},
@@ -215,6 +218,11 @@ let S=null;                                    // 進行中の戦闘
 let PF={medal:0,total:0,gens:['holt'],perk:{},won:{},conq:{},opt:{fx:1,snd:1,spd:1,cf:1}};
 let uid=1;
 const mk=(t,n)=>({id:uid++,t,n,hp:UT[t].hp,x:0,mp:0,ok:0});
+/* 経験値: 攻撃+1、撃破+3、攻撃を受けて生き残る+1。1段階ごとに攻撃・反撃+7%、最大体力+6% */
+const XP=[0,2,5,9,14,20],LN=['新兵','一人前','熟練','精鋭','古参','英雄'];
+const lv=u=>{let k=0;while(k<5&&u.x>=XP[k+1])k++;return k};
+const mhp=u=>Math.round(UT[u.t].hp*(1+.06*lv(u)));
+function gain(u,x,ev){const a=lv(u),m=mhp(u);u.x+=x;if(lv(u)>a){u.hp+=mhp(u)-m;ev.push({t:'lv',u,l:lv(u)})}}
 const pick=(w,r)=>{let s=w.reduce((a,b)=>a+b,0)*r;for(let i=0;i<w.length;i++){s-=w[i];if(s<0)return i}return 0};
 const LT=['inf','car','art','tnk','hvy','rkt'];
 const side=n=>S.nat[n]?S.nat[n].s:'n';
@@ -262,7 +270,7 @@ function newBattle(cfg){
 
 /* ===== 4. 収入・回復 ===== */
 const OFFS=[{ger:[130,120],uk:[40,30]},{usa:[190,160],usr:[110,100],uk:[70,50],ger:[60,60]},{usa:[190,160],usr:[60,50],uk:[40,30]}];      // 地図の外(本国・植民地・シベリア)からの収入
-function income(n){let m=0,i=0;for(const k of S.act){const P=S.p[k];if(P.o!==n)continue;const h=P.k===n?1:.5;m+=(P.c?4+P.c*6:1)*h;i+=(P.c?1+P.f*6:.5)*h}
+function income(n){let m=0,i=0;for(const k of S.act){const P=S.p[k];if(P.o!==n)continue;const h=P.k===n?1:.5;m+=(P.c?CM[P.c]:1)*h;i+=(P.c?IM[P.f]:.5)*h}
   const x=S.mode==='cq'?OFFS[S.e][n]:n===S.me?S.inc:0;if(x){m+=x[0];i+=x[1]}
   let q=1+.07*pk(n,'eco');if(side(n)!==side(S.me))q*=[.75,1,1.3][S.diff];
   return[m*q|0,i*q|0]}
@@ -270,15 +278,19 @@ const cut=i=>{const n=S.p[i].u[0]&&S.p[i].u[0].n;return n&&!L[i].sea&&!port(i)&&
 const mvOf=(u,i)=>(L[i].sea&&!UT[u.t].sea?2:UT[u.t].mv)+(u.g==='bera'?1:0);
 function begin(n){const N=S.nat[n],[m,i]=income(n);
   if(S.turn>1||n!==S.me){N.m+=m;N.i+=i}
-  for(const k of S.act){const P=S.p[k];if(P.o===n){P.b=0;P.as=0}
+  for(const k of S.act){const P=S.p[k];if(P.o===n){P.b=0;P.fb=0;P.as=0}
     const enc=P.u.length&&cut(k);
-    for(const u of P.u)if(u.n===n){const M=UT[u.t].hp;u.mp=mvOf(u,k);u.ok=1;u.re=0;
+    for(const u of P.u)if(u.n===n){const M=mhp(u);u.mp=mvOf(u,k);u.ok=1;u.re=0;
       if(S.turn===1)continue;
       let h=0;if(L[k].sea){if(L[k].a.some(j=>inPlay(j)&&port(j)&&pal(n,own(j))))h=.08}else h=(P.c?.07:.04)+.02*P.c;
       if(enc)h=-.1;else h+=.05*pk(n,'log');
       if(u.g==='ohar')h+=.3;if(u.g==='nimi'&&L[k].sea)h+=.1;
       u.hp=Math.max(5,Math.min(M,Math.round(u.hp+M*h)))}}
 }
+
+/* 強化で増える毎ターンの収入(占領地は半分)と、元が取れるまでのターン数 */
+function worth(n,i,k){const P=S.p[i],l=P[k==='city'?'c':'f'];if(l>=5)return null;const T=k==='city'?CM:IM,g=(T[l+1]-T[l])*(P.k===n?1:.5)*(k==='city'&&n===S.me?1+.07*pk(n,'eco'):1);
+  return{g:Math.round(g),t:Math.ceil((FAC[k].m(l)+FAC[k].i(l))/g)}}
 
 /* ===== 5. 移動 ===== */
 const room=(i,n)=>S.p[i].u.length<3&&S.p[i].u.every(u=>pal(n,u.n));
@@ -305,7 +317,7 @@ function doMove(u,from,to,R){R=R||reach(u,from);const pa=pathTo(R,from,to);takeO
   u.hm=0;pa.slice(1).forEach(k=>{if(!L[k].sea&&foe(u.n,own(k)))ev.push(...capture(k,u.n))});
   u.mp=R[to].c;S.p[to].u.push(u);if(u.mp<=0&&L[to].sea!==L[from].sea)u.ok=L[to].sea?1:0;
   return ev}
-function capture(i,n){const P=S.p[i],o=P.o,N=S.nat[o];P.o=n;P.b=1;P.as=1;
+function capture(i,n){const P=S.p[i],o=P.o,N=S.nat[o];P.o=n;P.b=1;P.fb=1;P.as=1;
   if(P.t>0)P.t--;const ev=[{t:'cap',i,n,o}];
   if(N&&N.cap===i){N.cap=null;S.nat[n].m+=120;N.fell=1;ev.push({t:'log',i,s:`${L[i].n}が陥落。${NAT[o].n}は首都を失った`,big:1})}
   const left=cnt(o);
@@ -330,7 +342,7 @@ const ADV=m=>m>=1.2?1:m<=.8?-1:0;
 const names=(t,s)=>Object.keys(MT[t]).filter(k=>ADV(MT[t][k])===s&&k!==t).map(k=>UT[k].n).join('、');
 const boat=(u,i)=>L[i].sea&&!UT[u.t].sea;      // 海上の陸軍=輸送船
 function pow(u,i,def){const T=UT[u.t],k=TK[T.cls];let v=(def?T.d:T.a)*(.42+.58*u.hp/T.hp);
-  v*=1+.09*S.nat[u.n].te[k]+.08*pk(u.n,k)+Math.min(.2,u.x*.04);
+  v*=1+.09*S.nat[u.n].te[k]+.08*pk(u.n,k)+.07*lv(u);
   if(boat(u,i))v*=def?.25:u.g==='mcar'?1.15:.75;v*=.85;
   if(u.g==='varg'&&!def)v*=1.25;if(u.g==='mont'&&!def)v*=1.1;if(u.g==='rome'&&!def&&T.cls==='a')v*=1.3;if(u.g==='gaul'&&def&&T.cls==='a')v*=1.6;if(u.g==='holt'&&T.cls==='r')v*=1.3;if(u.g==='haya'&&T.sea)v*=1.3;if(u.g==='nohr'&&def)v*=1.5;
   if(side(u.n)!==side(S.me))v*=[.9,1,1.08][S.diff];
@@ -342,7 +354,7 @@ function shield(u,i,by,at){let q=1;const P=S.p[i],T=UT[u.t],siege=by&&UT[by.t].c
   return Math.max(.35,q)}
 const flank=(n,i,from)=>Math.min(3,L[i].a.filter(j=>j!==from&&inPlay(j)&&S.p[j].u.some(u=>pal(n,u.n))).length);
 const best=i=>S.p[i].u[0];   // 先頭の部隊が攻撃を受ける。倒れたら次の部隊が前に出る
-const tough=u=>u.hp*UT[u.t].d*(u.hp<UT[u.t].hp*.35?.3:1);
+const tough=u=>u.hp*UT[u.t].d*(u.hp<mhp(u)*.35?.3:1);
 function targets(u,i){if(!u.ok)return[];const T=UT[u.t],o=[],see=new Set(L[i].a);
   if(T.rg)L[i].a.filter(j=>inPlay(j)&&(T.sea?L[j].sea:!L[j].sea)).forEach(j=>L[j].a.forEach(k=>see.add(k)));
   see.delete(i);
@@ -363,13 +375,14 @@ const roll=v=>Math.round(v*(.82+Math.random()*.36));
 function doAttack(u,i,j){const o=odds(u,i,j),d=o.d,a=Math.min(d.hp,roll(o.a));
   const e={t:'at',u,d,i,j,uh:u.hp,dh:d.hp,a,c:0,dt:d.t,ut:u.t,m:o.m};d.hp-=a;const ev=[e];
   const kill=d.hp<=0;
-  if(o.c>0){let c=roll(o.c*(kill?.35:Math.max(.5,1-a/UT[d.t].hp*.5)));c=Math.min(u.hp,c);e.c=c;u.hp-=c}
-  const mp0=u.mp;e.kill=kill;e.die=u.hp<=0;u.mp=0;u.ok=0;u.x+=kill?2:.5;d.x+=.4;
+  if(o.c>0){let c=roll(o.c*(kill?.35:Math.max(.5,1-a/mhp(d)*.5)));c=Math.min(u.hp,c);e.c=c;u.hp-=c}
+  const mp0=u.mp;e.kill=kill;e.die=u.hp<=0;u.mp=0;u.ok=0;
   if(e.die){takeOut(u,i);drop(u)}
   if(kill){takeOut(d,j);drop(d);
     if(!e.die){if(free(u)){u.re=(u.re||0)+1;u.ok=1;u.mp=u.g==='wern'?mvOf(u,i):Math.max(2,mp0);e.again=u.re}
       const T=UT[u.t];
       if(!S.p[j].u.length&&T.cls!=='r'&&!T.sea&&!L[j].sea&&L[i].a.includes(j)){takeOut(u,i);ev.push({t:'mv',u,pa:[i,j]});ev.push(...capture(j,u.n));S.p[j].u.push(u);}}}
+  if(!e.die)gain(u,kill?3:1,ev);if(!kill)gain(d,1,ev);
   return ev}
 function drop(u){if(mine(u.n))S.lost++;else if(side(u.n)!==side(S.me))S.kill++;if(u.g&&S.gen[u.g])S.gen[u.g]='x'}
 
@@ -384,10 +397,10 @@ function whyNot(n,i,t){const T=UT[t],P=S.p[i];                      // 生産で
 function build(n,i,t){const T=UT[t];pay(n,T.m,T.i);S.p[i].b=1;const u=mk(t,n);const at=T.sea?seaSlot(i,n):i;S.p[at].u.push(u);return[{t:'new',i:at,u}]}
 const FK={city:'c',fac:'f',fort:'t',air:'r',aa:'aa'};
 function facNo(n,i,k){const F=FAC[k],P=S.p[i],l=k==='heal'?0:P[FK[k]];if(!P.c&&k!=='heal'&&k!=='fort')return'都市にだけ建設できる';
-  if(k==='heal'){if(!P.u.some(u=>u.hp<UT[u.t].hp))return'傷ついた部隊がいない'}else if(l>=F.max)return'最大まで建設済み';
-  if(P.b)return'今ターンは生産済み';if(!can(n,F.m(l),F.i(l)))return'資源が不足';return''}
-function facGo(n,i,k){const F=FAC[k],P=S.p[i],l=k==='heal'?0:P[FK[k]];pay(n,F.m(l),F.i(l));P.b=1;
-  if(k==='heal')P.u.forEach(u=>u.hp=Math.min(UT[u.t].hp,Math.round(u.hp+UT[u.t].hp*.45)));else P[FK[k]]++;return[{t:'fac',i,k}]}
+  if(k==='heal'){if(!P.u.some(u=>u.hp<mhp(u)))return'傷ついた部隊がいない'}else if(l>=F.max)return'最大まで建設済み';
+  if(P.fb)return'今ターンは強化済み';if(!can(n,F.m(l),F.i(l)))return'資源が不足';return''}
+function facGo(n,i,k){const F=FAC[k],P=S.p[i],l=k==='heal'?0:P[FK[k]];pay(n,F.m(l),F.i(l));P.fb=1;
+  if(k==='heal')P.u.forEach(u=>u.hp=Math.min(mhp(u),Math.round(u.hp+mhp(u)*.45)));else P[FK[k]]++;return[{t:'fac',i,k}]}
 const rng=n=>430*(1+.1*S.nat[n].te.air+.1*pk(n,'air'));
 const dist=(a,b)=>Math.hypot(L[a].x-L[b].x,L[a].y-L[b].y);
 function airT(n,i,k){const r=rng(n);return S.act.filter(j=>{if(j===i||dist(i,j)>r)return false;const P=S.p[j];
@@ -433,7 +446,7 @@ function*aiTurn(n){
     for(let step=0;step<12;step++){
       let bs=0,bj=null;
       for(const j of targets(u,i)){const o=odds(u,i,j),d=o.d;const a=Math.min(o.a,d.hp),kl=o.a>=d.hp;
-        let s=a/UT[d.t].hp*val(d)-Math.min(o.c*(kl?.4:.8),u.hp)/UT[u.t].hp*val(u)*(mine(n)?1:.85);
+        let s=a/mhp(d)*val(d)-Math.min(o.c*(kl?.4:.8),u.hp)/mhp(u)*val(u)*(mine(n)?1:.85);
         if(kl)s+=30;if(kl&&S.p[j].u.length===1&&!L[j].sea)s+=15+10*S.p[j].c+(S.goals.includes(j)||S.home.includes(j)?40:0);
         if(o.c>=u.hp)s-=60;if(kl&&free(u))s+=20;s+=boat(u,i)?22:6;if(s>bs){bs=s;bj=j}}
       if(bj){const ev=doAttack(u,i,bj);yield ev;if(u.hp<=0)break;const mv=ev.find(e=>e.t==='mv');if(mv)i=bj;if(u.ok)continue;break}
@@ -441,16 +454,16 @@ function*aiTurn(n){
       const G=UT[u.t].sea?Z:F,Rr=reach(u,i),ks=Object.keys(Rr);if(!ks.length)break;
       const near=L[i].a.some(j=>inPlay(j)&&S.p[j].u.some(v=>foe(n,v.n)));
       if(!L[i].sea&&S.p[i].c&&(S.p[i].u.length===1||(N.cap===i&&S.p[i].u.length<3))&&(near||N.cap===i)&&!ks.some(k=>!L[k].sea&&foe(n,own(k))&&(S.goals.includes(k)||S.home.includes(k))))break;
-      if(u.hp<UT[u.t].hp*.4&&!L[i].sea&&near===false)break;
+      if(u.hp<mhp(u)*.4&&!L[i].sea&&near===false)break;
       let bk=null,bv=(G[i]??99)-.05;
-      for(const k of ks){let v=(G[k]??99)+R()*.3;if(!L[k].sea&&foe(n,own(k)))v-=S.p[k].c?2.2:.3;if(!L[k].sea&&near&&UT[u.t].cls!=='a')v+=ter(k).def[0]*1.2;if(!L[i].sea&&L[k].sea)v+=u.hp<UT[u.t].hp*.7?3:.4;if(L[i].sea&&!UT[u.t].sea&&!L[k].sea)v-=2;if(v<bv){bv=v;bk=k}}
+      for(const k of ks){let v=(G[k]??99)+R()*.3;if(!L[k].sea&&foe(n,own(k)))v-=S.p[k].c?2.2:.3;if(!L[k].sea&&near&&UT[u.t].cls!=='a')v+=ter(k).def[0]*1.2;if(!L[i].sea&&L[k].sea)v+=u.hp<mhp(u)*.7?3:.4;if(L[i].sea&&!UT[u.t].sea&&!L[k].sea)v-=2;if(v<bv){bv=v;bk=k}}
       if(!bk)break;const from=i;i=bk;yield doMove(u,from,bk,Rr);
       if(!u.ok)break}
   }
   // 航空
   for(const i of S.act){const P=S.p[i];if(S.over||P.o!==n||!P.r||P.as)continue;
     if(airNo(n,i,'bomb')||N.m<70)continue;
-    let b=null,bv=0;for(const j of airT(n,i,'bomb')){const d=best(j),v=Math.min(d.hp,bombV(n,j))/UT[d.t].hp*val(d)+(d.hp<bombV(n,j)?30:0);if(v>bv){bv=v;b=j}}
+    let b=null,bv=0;for(const j of airT(n,i,'bomb')){const d=best(j),v=Math.min(d.hp,bombV(n,j))/mhp(d)*val(d)+(d.hp<bombV(n,j)?30:0);if(v>bv){bv=v;b=j}}
     if(b&&bv>18&&R()<.75)yield airGo(n,i,'bomb',b)}
   if(S.over)return;
   // 生産
@@ -468,8 +481,8 @@ function*aiTurn(n){
     let t=T[pick(w,R())];if(threat(i)===0&&t==='inf'&&S.p[i].f>1&&N.i>60&&R()<.6)continue;
     if('uk usa ger ita usr'.includes(n)&&port(i)&&R()<.1){const s=['des','sub','bat'].filter(t=>!whyNot(n,i,t));if(s.length)t=s[R()*s.length|0]}
     yield build(n,i,t);units++}
-  if(N.m>150){const i=mineP.filter(i=>!S.p[i].b&&!threat(i)).sort((a,b)=>S.p[b].c+S.p[b].f-S.p[a].c-S.p[a].f+R()*4-2)[0];
-    if(i){const f=R()<.5?'city':'fac';if(!facNo(n,i,f))yield facGo(n,i,f)}}
+  for(let q=0;q<2&&N.m>130;q++){const i=mineP.filter(i=>!S.p[i].fb&&!threat(i)&&S.p[i].k===n).sort((a,b)=>S.p[b].c+S.p[b].f-S.p[a].c-S.p[a].f+R()*4-2)[0];
+    if(!i)break;const f=N.m<N.i?'city':R()<.5?'city':'fac';if(facNo(n,i,f))break;if(R()<.6)yield facGo(n,i,f)}
   for(const i of mineP)if(threat(i)&&N.i>140&&S.p[i].c>1&&R()<.3&&!facNo(n,i,'fort')){yield facGo(n,i,'fort');break}
   for(const i of S.act){const a=S.p[i].u;if(a.length>1&&a.every(u=>u.n===n)&&n!==S.me)a.sort((x,y)=>tough(y)-tough(x))}   // AIは丈夫な部隊を先頭に置く
   if(N.m>260&&R()<.6){teGo(n,['inf','gun','arm','arm','air'][R()*5|0])}
@@ -681,7 +694,8 @@ let sel=null,U=null,RE={},TG=[],air=null,busy=0,hide=new Set(),fx=[],undo=null,t
 const dirOf=u=>side(u.n)==='a'?(S.e===2?-1:1):(S.e===2?1:-1);
 const look=(u,i)=>boat(u,i)?'tra':u.t;
 function unitAt(g,u,i,x,y,k=1,n=1,rdy=0){const s=.84*k;spr(g,look(u,i),u.n,x,y,s,dirOf(u));
-  const w=28,hp=u.hp/UT[u.t].hp;rr(g,'#12161a',x-w/2-1.5,y+3,w+3,7,2);rr(g,hp>.6?'#9ccc5f':hp>.3?'#eebb45':'#e4553a',x-w/2,y+4.5,w*hp,4,1);
+  const w=28,hp=u.hp/mhp(u);rr(g,'#12161a',x-w/2-1.5,y+3,w+3,7,2);rr(g,hp>.6?'#9ccc5f':hp>.3?'#eebb45':'#e4553a',x-w/2,y+4.5,w*hp,4,1);
+  const v=lv(u);if(v){const c=v>=4?'#ff8a3a':'#ffc928',Y=y-20;for(let q=0;q<v;q++)for(const[z,o]of[['#12161a',4.6],[c,2.4]])ln(g,z,o,x+w/2,Y-q*4.6,x+w/2+4.5,Y-3.6-q*4.6,x+w/2+9,Y-q*4.6)}
   for(let q=0;q<n;q++){rr(g,'#12161a',x+w/2+4,y+4-q*7,8,6,1);rr(g,'#ffffff',x+w/2+5,y+5-q*7,6,4,1)}
   rr(g,'#12161a',x-w/2-15,y+1,13,9,1);const fi=flagI(u.n);if(fi.complete)g.drawImage(fi,x-w/2-14,y+2,11,7);if(u.g){ci(g,'#12161a',x-w/2-9,y-6,7);star(g,x-w/2-9,y-6,5.6,'#ffc928')}
   if(rdy){ci(g,'#12161a',x-w/2-4,y-22,5.5);ci(g,'#b8ff7a',x-w/2-4,y-22,3.6)}}
@@ -721,6 +735,7 @@ async function play(ev,isAI){const q=isAI?[1,.45,.12][PF.opt.spd-1]??1:1;
     else if(e.t==='cap'){dB=dT=1;if(!e.q&&(seen(e.i)))add(500,(g,t)=>{g.globalAlpha=.6*(1-t);g.fillStyle='#ffffff';g.fill(L[e.i].P);g.globalAlpha=1})}
     else if(e.t==='log'){toast(e.s,3600);S.log.unshift(`${S.turn}ターン目 ${e.s}`);S.log.length=Math.min(40,S.log.length)}
     else if(e.t==='new'){if(!isAI)snd('go');const[x,y]=upos(e.i);if(seen(e.i))add(300,(g,t)=>{g.strokeStyle='#ffffff';g.lineWidth=4*(1-t);g.beginPath();g.arc(x,y-10,10+t*34,0,7);g.stroke()});dT=1}
+    else if(e.t==='lv'){const i=S.act.find(k=>S.p[k].u.includes(e.u));if(i&&(e.u.n===S.me||e.l>2)&&seen(i)){num(i,`Lv${e.l} ${LN[e.l]}`,'#ffc928',650);if(e.u.n===S.me)snd('ok')}}
     else if(e.t==='fac'){if(!isAI)snd('go');dB=1}
     else if(e.t==='air'){const me=e.n===S.me||own(e.j)===S.me;if(isAI&&me&&!seen(e.j))await pan(e.j);if(seen(e.i)||seen(e.j)){const a=L[e.i],b=L[e.j],D=(isAI?420:650)*q,r=b.x<a.x?-1:1;add(D*1.4,(g,t)=>{t*=1.4;for(const o of[0,1,2]){const x=a.x+(b.x-a.x)*t-o*26*r,y=a.y+(b.y-a.y)*t-46-o*13;g.fillStyle='#0003';g.beginPath();g.ellipse(x,y+50,16,4,0,0,7);g.fill();spr(g,'pln',e.n,x,y,.85,r)}});await wait(D);if(e.k==='para')num(e.j,'降下','#ffffff');else{snd('boom');for(let k=0;k<4;k++)boom(b.x-24+k*16,b.y-12+(k%2)*10,.9,k*70);if(e.a)num(e.j,'−'+e.a,'#ffe08a',150);else num(e.j,'工場破壊','#ffb09d',150)}await wait(isAI?150*q:350)}dB=1}
   }}
@@ -729,7 +744,7 @@ function cutin(e){return new Promise(done=>{const c=$('cc'),box=$('cut');box.hid
   const sea=L[e.j].sea||L[e.i].sea,T=e.c?1750:1300,la=dirOf(e.u)===1,k=Math.min(2.5,W/230,H/90),gy=H*.8;let hitA=0,hitB=0;
   const sky='#a9dcf7',n=t=>t<0?0:t>1?1:t,parts=[...Array(26)].map(()=>[Math.random()*6.28,.3+Math.random()*.7,Math.random()]);
   const end=()=>{skip=null;box.hidden=true;done()};skip=end;
-  const team=(u,t,i,x,dir,hp0,hp1,hit)=>{const M=UT[u.t].hp,hp=hp0+(hp1-hp0)*n(hit),cnt=u.t==='inf'?3:UT[u.t].sea||boat(u,i)?1:2,al=Math.max(hp>0?1:0,Math.ceil(cnt*hp/M));
+  const team=(u,t,i,x,dir,hp0,hp1,hit)=>{const M=mhp(u),hp=hp0+(hp1-hp0)*n(hit),cnt=u.t==='inf'?3:UT[u.t].sea||boat(u,i)?1:2,al=Math.max(hp>0?1:0,Math.ceil(cnt*hp/M));
     for(let q=0;q<cnt;q++){if(q>=al)continue;const o=(q-(cnt-1)/2)*W*.13;spr(g,boat(u,i)?'tra':t,u.n,x+o,gy+(q%2?-H*.1:H*.05),k*(q%2?.85:1),dir)}
     const bw=Math.min(190,W*.36),bx=x-bw/2;rr(g,'#12161add',bx-6,8,bw+12,40,5);g.font='700 14px "Zen Kaku Gothic New",sans-serif';g.textAlign='left';g.textBaseline='middle';g.fillStyle='#ffffff';g.fillText(`${NAT[u.n].n} ${boat(u,i)?'輸送船':UT[u.t].n}`,bx,20,bw);rr(g,'#4a545e',bx,32,bw,8,2);rr(g,hp/M>.5?'#9ccc5f':'#e4553a',bx,32,bw*Math.max(0,hp/M),8,2)};
   const bang=(x,t,p)=>{if(t<=0||t>=1)return;parts.forEach(([a,r,q],i)=>{const d=t*W*.13*r;g.globalAlpha=1-t;ci(g,i%3?'#ef7b2c':i%2?'#ffe08a':'#3f464d',x+Math.cos(a)*d,gy-24*k*.5-Math.abs(Math.sin(a))*d+t*t*30,(4+q*11)*(1-t*.5)*(p?1.3:1))});g.globalAlpha=1};
@@ -800,19 +815,19 @@ function dock(){const d=$('dock');if(!S)return;$('bUn').hidden=!undo||!!busy;let
   if(!sel){h=`<div class="hd">${flag(S.me)}<div><h2>作戦目標</h2><small>${S.T?`${S.T}ターン以内にすべて占領`:'敵陣営の首都をすべて占領'}</small></div></div><ul class="gl">${goalLi()}</ul><p class="nt">緑の点がある部隊はまだ動けます。部隊をタップすると、青く光る場所が移動先、赤い矢印が攻撃先です。1回押すと下見、もう1回押すと実行します。自国の都市をタップすると部隊を生産できます。</p>${undo?'<button data-a="undo">移動を取り消す</button>':''}`}
   else{const i=pv||sel,P=S.p[i],p=L[i],n=P.o,my=n===S.me;
     if(p.sea)h=`<div class="hd"><div><h2>${p.n}</h2><small>海域</small></div></div>`;
-    else h=`<div class="hd">${flag(n)}<div><h2>${p.n}</h2><small>${NAT[n].n}、${side(n)==='n'?'中立':live(n)?S.tl[side(n)]:S.tl[side(n)]+'寄り、未参戦'}</small></div></div><p class="tr"><b>${ter(i).n}</b>${ter(i).t}</p><div class="pv">${P.c?`<span>都市 <i>${pips(P.c,5)}</i></span><span>工場 <i>${pips(P.f,5)}</i></span>`:''}${P.t?`<span>要塞 <i>${pips(P.t,3)}</i></span>`:''}${port(i)?'<span>港</span>':''}${P.r?'<span>飛行場</span>':''}${P.aa?'<span>対空砲</span>':''}</div>`;
-    if(P.u.length)h+=`${P.u.length>1?'<p class="nt">左から順に攻撃を受けます。</p>':''}<div class="us">${P.u.map((u,k)=>`<button class="uc ${u===U?'on':''}" data-u="${k}">${P.u.length>1?`<span class="od">${k?k+1:'先頭'}</span>`:''}${cv(look(u,i),u.n)}${boat(u,i)?UT[u.t].n+'(輸送)':UT[u.t].n}${u.g?' ★':''}<br>${u.hp} / ${UT[u.t].hp}<div class="bar"><i style="width:${u.hp/UT[u.t].hp*100}%"></i></div></button>`).join('')}</div>`;
+    else h=`<div class="hd">${flag(n)}<div><h2>${p.n}</h2><small>${NAT[n].n}、${side(n)==='n'?'中立':live(n)?S.tl[side(n)]:S.tl[side(n)]+'寄り、未参戦'}</small></div></div><p class="tr"><b>${ter(i).n}</b>${ter(i).t}</p>${my&&P.c&&!pv?`<p class="inc">この都市の収入 <b>資金 ${Math.floor(CM[P.c]*(P.k===n?1:.5))}</b> <b>工業力 ${Math.floor(IM[P.f]*(P.k===n?1:.5))}</b>${P.k===n?'':'(占領地は半分)'}</p>`:''}<div class="pv">${P.c?`<span>都市Lv <i>${pips(P.c,5)}</i></span><span>工場Lv <i>${pips(P.f,5)}</i></span>`:''}${P.t?`<span>要塞 <i>${pips(P.t,3)}</i></span>`:''}${port(i)?'<span>港</span>':''}${P.r?'<span>飛行場</span>':''}${P.aa?'<span>対空砲</span>':''}</div>`;
+    if(P.u.length)h+=`${P.u.length>1?'<p class="nt">左から順に攻撃を受けます。</p>':''}<div class="us">${P.u.map((u,k)=>`<button class="uc ${u===U?'on':''}" data-u="${k}">${P.u.length>1?`<span class="od">${k?k+1:'先頭'}</span>`:''}${cv(look(u,i),u.n)}${boat(u,i)?UT[u.t].n+'(輸送)':UT[u.t].n}${u.g?' ★':''}${lv(u)?` <b class="lvb">Lv${lv(u)}</b>`:''}<br>${u.hp} / ${mhp(u)}<div class="bar"><i style="width:${u.hp/mhp(u)*100}%"></i></div></button>`).join('')}</div>`;
     if(P.u.length&&cut(i))h+=`<p class="nt">補給を断たれています。毎ターン体力が減ります。</p>`;
     if(pv){const t=TG.includes(i),o=t&&odds(U,sel,i);h=(t?`<button class="r" data-a="go">攻撃する(−${Math.round(Math.min(o.a,o.d.hp))}${o.c>0?`、反撃 −${Math.round(Math.min(o.c,U.hp))}`:''})</button>`:`<button class="r" data-a="go">${UT[U.t].n}をここへ移動</button>`)+`<button data-a="nopv">やめる</button>`+h+(P.u.some(u=>u.n===S.me)?'<p class="nt">駒を押すと、その部隊に切り替わります。</p>':'')}
-    else if(U&&U.n===S.me){const v=Math.min(5,U.x/1|0);h+=`<p class="nt">攻撃 ${Math.round(pow(U,i))}、反撃 ${Math.round(pow(U,i,1))}、移動力 ${U.mp}、経験 ${v}/5。${U.g?`${GEN[U.g].n}が指揮(${GEN[U.g].tr})。`:''}${UT[U.t].t}。</p>${lk(U.t)}<div class="row">${U.g?'':`<button data-a="gen">指揮官を配属</button>`}${P.u.length>1&&P.u[0]!==U?'<button data-a="front">先頭に置く</button>':''}${U.ok?'<button data-a="wait">待機</button>':''}${undo?'<button data-a="undo">移動を取り消す</button>':''}</div>`}
+    else if(U&&U.n===S.me){const v=lv(U);h+=`<div class="xp"><b>Lv${v} ${LN[v]}</b><div class="bar"><i style="width:${v>4?100:(U.x-XP[v])/(XP[v+1]-XP[v])*100}%"></i></div><small>${v>4?'最高段階':`次まで ${Math.ceil(XP[v+1]-U.x)}`}</small></div><p class="nt">攻撃 ${Math.round(pow(U,i))}、反撃 ${Math.round(pow(U,i,1))}、移動力 ${U.mp}。${U.g?`${GEN[U.g].n}が指揮(${GEN[U.g].tr})。`:''}${UT[U.t].t}。</p>${lk(U.t)}<div class="row">${U.g?'':`<button data-a="gen">指揮官を配属</button>`}${P.u.length>1&&P.u[0]!==U?'<button data-a="front">先頭に置く</button>':''}${U.ok?'<button data-a="wait">待機</button>':''}${undo?'<button data-a="undo">移動を取り消す</button>':''}</div>`}
     else if(undo)h+='<button data-a="undo">移動を取り消す</button>';
     if(!p.sea&&!my&&side(n)!==side(S.me)&&!live(n))h+=`<button class="r" data-a="war">${NAT[n].n}に宣戦布告</button><p class="nt">中立国を攻めるには宣戦が必要です。相手は敵陣営に加わります。</p>`;
-    if(my&&!busy&&!pv){const T=P.c?[['l','陸軍'],['a','航空'],['f','施設']]:[['f','施設']];if(P.c&&port(i))T.splice(1,0,['s','海軍']);if(!T.some(t=>t[0]===tab))tab='l';
+    if(my&&!busy&&!pv){const T=P.c?[['l','陸軍'],['a','航空'],['f','都市強化']]:[['f','施設']];if(P.c&&port(i))T.splice(1,0,['s','海軍']);if(!T.some(t=>t[0]===tab))tab='l';
       h+=`<div class="tabs">${T.map(t=>`<button data-t="${t[0]}" class="${t[0]===tab?'on':''}">${t[1]}</button>`).join('')}</div><div class="cards">`;
       const card=(k,a,o,m,q,no,x='')=>`<button class="cd" data-c="${a}:${k}" ${no?'disabled':''}>${cv(k,S.me)}<b>${o.n}${x}</b>${UT[k]&&model(k,S.me)[1]?`<small>${model(k,S.me)[1]}</small>`:''}<span>${o.t}</span>${a==='u'?`<span class="mvv">移動力 ${o.mv}${o.rg?'、射程 2':''}</span>`:''}${no?`<em>${no}</em>`:''}<span class="co">資金${m} 工業${q}</span></button>`;
       if(tab==='l'||tab==='s')for(const k in UT){const o=UT[k];if(!!o.sea===(tab==='s'))h+=card(k,'u',o,o.m,o.i,whyNot(S.me,i,k))}
       if(tab==='a')for(const k in AIR)h+=card(k,'a',AIR[k],AIR[k].m,AIR[k].i,airNo(S.me,i,k));
-      if(tab==='f')for(const k in FAC){if(!P.c&&k!=='fort'&&k!=='heal')continue;const o=FAC[k],l=k==='heal'?0:P[FK[k]];h+=card(k,'f',o,o.m(l),o.i(l),facNo(S.me,i,k),k==='heal'?'':` Lv${l}`)}
+      if(tab==='f')for(const k in FAC){if(!P.c&&k!=='fort'&&k!=='heal')continue;const o=FAC[k],l=k==='heal'?0:P[FK[k]];const no=facNo(S.me,i,k),w=(k==='city'||k==='fac')&&worth(S.me,i,k),z={...o};if(w)z.t=`毎ターン${k==='city'?'資金':'工業力'} +${w.g}。約${w.t}ターンで元が取れる。${k==='city'?'守りと回復も上がる':l<3?`Lv${l+1}で${LT.filter(t=>UT[t].fac===l+1).map(t=>UT[t].n).join('と')||'増産'}が作れる`:''}`;h+=card(k,'f',z,o.m(l),o.i(l),no,k==='heal'?'':l>=o.max?` Lv${l}`:` Lv${l}→${l+1}`)}
       h+='</div>'}
     if(air)h=`<div class="hd"><div><h2>${AIR[air].n}</h2><small>赤く光る目標をタップ</small></div></div><button data-a="noair">やめる</button>`}
   const sc=d.querySelector('.cards')?.scrollLeft||0;d.innerHTML=h;const c=d.querySelector('.cards');if(c)c.scrollLeft=sc;paint(d)}
@@ -859,7 +874,7 @@ function pSet(){const o=PF.opt,sg=(k,a)=>`<div class="tabs" data-k="${k}">${a.ma
   $('cp').onclick=()=>navigator.clipboard.writeText($('code').value).then(()=>$('ms').textContent='コピーしました',()=>{$('code').select();$('ms').textContent='選択しました。手動でコピーしてください'});
   $('im').onclick=()=>{try{const p=JSON.parse(decodeURIComponent(atob($('code').value.trim())));if(!Array.isArray(p.gens)||!Number.isFinite(p.medal)||!Number.isFinite(p.total))throw 0;usePF(p);savePF();prof();$('ms').textContent='読み込みました'}catch(e){$('ms').textContent='読み込めませんでした。文字列が途中で切れていないか確認してください'}}}
 const mtab=a=>`<div class="mw"><table class="mx"><tr><th></th>${a.map(t=>`<th>${UT[t].n}</th>`).join('')}</tr>${a.map(t=>`<tr><th>${UT[t].n}</th>${a.map(d=>{const m=MT[t][d];return`<td class="${m>=1.2?'g':m<=.8?'b':''}">${m>=1.45?'◎':m>=1.2?'○':m<=.6?'×':m<=.8?'△':'−'}</td>`}).join('')}</tr>`).join('')}</table></div>`;
-function pHelp(){open_(tp('遊び方')+`<ol><li><b>動かす。</b>部隊をタップすると、青く光る場所が移動先、赤い矢印が攻撃先。1回目は下見で、もう1回同じマスを押すか、ボタンを押すと実行します。赤い矢印の上の数字は、与える損害と受ける反撃の予想です。</li><li><b>占領する。</b>敵のいない敵地に入れば自分の領土になります。1つのマスには3部隊まで入れ、攻撃は先頭の部隊から順に受けます。先頭は「先頭に置く」で変えられます。守備隊を全滅させると、歩兵と装甲部隊はそのまま進駐します。</li><li><b>生産する。</b>自国の都市をタップし、カードを選びます。1つの都市で1ターンに1回。戦車は工場Lv2、重戦車とロケット砲はLv3が必要です。</li><li><b>海を渡る。</b>港のある地域から海へ出ると輸送船になります。とても脆いので、先に軍艦で海を押さえましょう。</li><li><b>ターン終了。</b>収入が入り、部隊が少し回復します。</li></ol><h3>兵器の相性</h3><p>左の兵器が、上の相手を攻撃したときの威力です。◎は大きく有利、○は有利、△は不利、×は大きく不利。</p>${mtab(['inf','car','art','tnk','hvy','rkt'])}${mtab(['des','sub','bat','cvn'])}<ul><li>中戦車と重戦車は、攻撃で敵を撃破するたびに、もう一度行動できます。撃破し続ける限り、回数の上限はありません。野砲で弱らせてから戦車を出すのがコツです。</li><li>野砲とロケット砲は、要塞の守りを半分にします。ロケット砲は2マス先まで届きます。</li></ul><h3>移動力と地形</h3><p>1ターンに使える移動力は、${LT.map(t=>UT[t].n+UT[t].mv).join('、')}。地形ごとに、入るのに使う移動力が違います。</p><div class="mw"><table class="mx"><tr><th></th><th>歩兵</th><th>砲</th><th>装甲</th><th>守り</th></tr>${Object.values(TER).map(t=>`<tr><th>${t.n}</th>${t.mv.map(v=>`<td class="${v>1?'b':''}">${v}</td>`).join('')}<td class="l">${t.t}</td></tr>`).join('')}</table></div><p>歩兵と砲は、敵の土地に入るとき移動力を1多く使います。部隊を生産できるのは都市だけです。</p><h3>勝つためのコツ</h3><ul><li>野砲とロケット砲は反撃を受けません。先に砲撃で削り、最後に戦車で突入します。</li><li>複数の方向から囲むと攻撃力が上がります(1方向ごとに+7%、最大21%)。</li><li>まわりをすべて敵に囲まれた部隊は補給が切れ、毎ターン弱ります。都市Lv4以上と港は例外です。</li><li>首都を落とし、領土を4割以下にすると、その国は降伏します。</li><li>勝って得た勲功で、指揮官を雇い、勲章を上げましょう。</li></ul><p class="nt">パソコンでは、Nで次の部隊、Eでターン終了、Zで移動の取り消し。ホイールで拡大縮小。</p>`)}
+function pHelp(){open_(tp('遊び方')+`<ol><li><b>動かす。</b>部隊をタップすると、青く光る場所が移動先、赤い矢印が攻撃先。1回目は下見で、もう1回同じマスを押すか、ボタンを押すと実行します。赤い矢印の上の数字は、与える損害と受ける反撃の予想です。</li><li><b>占領する。</b>敵のいない敵地に入れば自分の領土になります。1つのマスには3部隊まで入れ、攻撃は先頭の部隊から順に受けます。先頭は「先頭に置く」で変えられます。守備隊を全滅させると、歩兵と装甲部隊はそのまま進駐します。</li><li><b>生産する。</b>自国の都市をタップし、カードを選びます。1つの都市で1ターンに1回。戦車は工場Lv2、重戦車とロケット砲はLv3が必要です。</li><li><b>海を渡る。</b>港のある地域から海へ出ると輸送船になります。とても脆いので、先に軍艦で海を押さえましょう。</li><li><b>都市を強化する。</b>「都市強化」から、都市と工場を5段階まで上げられます。部隊の生産とは別に、1つの都市で1ターンに1回できます。収入は、持っている都市の数とそれぞれの段階で決まり、敵から奪った都市は半分になります。</li><li><b>駒を育てる。</b>攻撃で+1、撃破で+3、攻撃に耐えて+1の経験値がたまり、Lv5まで上がります。1段階ごとに攻撃と反撃が7%、最大体力が6%増えます。地図では山形の印の数が段階です。</li><li><b>ターン終了。</b>収入が入り、部隊が少し回復します。</li></ol><h3>兵器の相性</h3><p>左の兵器が、上の相手を攻撃したときの威力です。◎は大きく有利、○は有利、△は不利、×は大きく不利。</p>${mtab(['inf','car','art','tnk','hvy','rkt'])}${mtab(['des','sub','bat','cvn'])}<ul><li>中戦車と重戦車は、攻撃で敵を撃破するたびに、もう一度行動できます。撃破し続ける限り、回数の上限はありません。野砲で弱らせてから戦車を出すのがコツです。</li><li>野砲とロケット砲は、要塞の守りを半分にします。ロケット砲は2マス先まで届きます。</li></ul><h3>移動力と地形</h3><p>1ターンに使える移動力は、${LT.map(t=>UT[t].n+UT[t].mv).join('、')}。地形ごとに、入るのに使う移動力が違います。</p><div class="mw"><table class="mx"><tr><th></th><th>歩兵</th><th>砲</th><th>装甲</th><th>守り</th></tr>${Object.values(TER).map(t=>`<tr><th>${t.n}</th>${t.mv.map(v=>`<td class="${v>1?'b':''}">${v}</td>`).join('')}<td class="l">${t.t}</td></tr>`).join('')}</table></div><p>歩兵と砲は、敵の土地に入るとき移動力を1多く使います。部隊を生産できるのは都市だけです。</p><h3>勝つためのコツ</h3><ul><li>野砲とロケット砲は反撃を受けません。先に砲撃で削り、最後に戦車で突入します。</li><li>複数の方向から囲むと攻撃力が上がります(1方向ごとに+7%、最大21%)。</li><li>まわりをすべて敵に囲まれた部隊は補給が切れ、毎ターン弱ります。都市Lv4以上と港は例外です。</li><li>首都を落とし、領土を4割以下にすると、その国は降伏します。</li><li>勝って得た勲功で、指揮官を雇い、勲章を上げましょう。</li></ul><p class="nt">パソコンでは、Nで次の部隊、Eでターン終了、Zで移動の取り消し。ホイールで拡大縮小。</p>`)}
 
 /* ===== 18. 進行 ===== */
 function prof(){$('pfl').textContent=`${RANK[rankOf(PF.total)][1]}、勲功 ${PF.medal}`;$('bGo').hidden=!okb()&&!(S&&!S.over)}
