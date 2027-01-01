@@ -56,6 +56,7 @@ h1,h2,h3,p{margin:0}h1,h2{font-family:"Dela Gothic One","Zen Kaku Gothic New",sa
 .cd{background:var(--cr);color:#1b2026;padding:6px 8px 8px;text-align:left;font-size:13px;line-height:1.35;display:flex;flex-direction:column;gap:2px}
 .cd canvas{width:100%;height:58px}.cd small{font-weight:700;color:#4c5762;font-size:13px}.cd b{font-size:15px}.cd .co{margin-top:auto;font-weight:900;font-size:14px}.cd em{font-style:normal;color:#c22413;font-weight:700}
 .cd:disabled{opacity:1;background:#b6bec6;color:#39414a}
+.mt{display:grid;gap:3px;font-size:13px;line-height:1.35}.mt b{background:#b8ff7a;color:#1b2026;border-radius:3px;padding:0 5px;margin-right:6px}.mt b.x{background:#ff9c8c}
 .nt{font-size:14px;color:var(--dim)}
 .gl{display:grid;gap:4px;margin:0;padding:0;list-style:none}.gl li{display:flex;gap:8px;align-items:center;font-weight:700}.gl button{min-height:40px;padding:2px 12px;flex:1;text-align:left;box-shadow:none}
 .row{display:flex;flex-wrap:wrap;gap:8px}.row button{flex:1 1 auto}
@@ -88,6 +89,7 @@ h1,h2,h3,p{margin:0}h1,h2{font-family:"Dela Gothic One","Zen Kaku Gothic New",sa
 .ge .po{grid-row:span 5;align-self:start;display:grid;gap:6px;background:#dfe7ee;border-radius:6px;padding:8px}.po svg{width:100%;border-radius:2px;display:block;box-shadow:0 0 0 1px #0003}.po canvas{width:100%;height:36px}.ge small{font-size:13px;color:var(--dim);line-height:1.35}.ge b{font-size:16px}.ge i{font-style:normal;color:var(--gold);font-weight:700}.ge p{font-size:14px;line-height:1.4}.ge button{grid-column:2}
 .pe{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}.pe>div{background:var(--ol2);border-radius:8px;padding:10px 12px;display:grid;gap:4px;font-size:14px}.pe b{font-size:16px}
 #pan ol,#pan ul{margin:0;padding-left:1.3em;display:grid;gap:6px;max-width:68ch}
+.mw{overflow-x:auto}.mx{border-collapse:collapse;text-align:center;font-size:14px;width:100%}.mx th,.mx td{padding:5px 6px;border:1px solid var(--ol3)}.mx th{white-space:nowrap;font-size:13px}.mx .g{color:#b8ff7a;font-weight:900}.mx .b{color:#ff9c8c;font-weight:900}
 textarea{width:100%;min-height:80px;font-size:16px;background:#12161a;color:var(--cr);border:1px solid var(--ol3);border-radius:6px;padding:8px}
 .res{text-align:center;justify-items:center}.res h2{font-size:clamp(38px,9vw,64px)!important}.res .st{font-size:44px;color:var(--gold);line-height:1}
 </style>
@@ -121,15 +123,15 @@ bal:{n:'バルト三国',c:'#d9dfe6',f:['h','#e4bf3b','#3f8a4d','#c23a30']},jpn:
 /* cls: s=歩兵系 r=砲 a=装甲 w=水上艦 b=潜水艦 */
 const UT={
 inf:{n:'歩兵',cls:'s',hp:90,a:30,d:30,mv:1,m:40,i:10,fac:0,t:'安価。都市や要塞の守りに強い'},
-car:{n:'装甲車',cls:'a',hp:95,a:35,d:28,mv:3,m:65,i:30,fac:1,t:'足が速く、空いた土地を次々占領'},
-art:{n:'野砲',cls:'r',hp:65,a:42,d:12,mv:1,m:65,i:35,fac:1,t:'反撃を受けずに攻撃できる'},
-tnk:{n:'中戦車',cls:'a',hp:140,a:48,d:40,mv:2,m:95,i:65,fac:2,t:'攻守の要。敵を破って進撃'},
-hvy:{n:'重戦車',cls:'a',hp:205,a:64,d:58,mv:1,m:150,i:120,fac:3,t:'最強の陸上兵器。鈍足'},
-rkt:{n:'ロケット砲',cls:'r',hp:75,a:62,d:10,mv:1,m:130,i:95,fac:3,t:'反撃なし。歩兵に絶大な威力'},
-des:{n:'駆逐艦',cls:'w',hp:110,a:38,d:34,mv:3,m:80,i:60,fac:1,sea:1,t:'潜水艦狩りと船団の襲撃'},
-sub:{n:'潜水艦',cls:'b',hp:80,a:54,d:18,mv:2,m:85,i:70,fac:1,sea:1,t:'駆逐艦以外から反撃されない'},
+car:{n:'装甲車',cls:'a',hp:95,a:35,d:28,mv:3,m:65,i:30,fac:1,t:'歩兵に強い。足が速く、空いた土地を次々占領'},
+art:{n:'野砲',cls:'r',hp:65,a:42,d:12,mv:1,m:65,i:35,fac:1,t:'反撃を受けずに攻撃。要塞の守りを半減'},
+tnk:{n:'中戦車',cls:'a',hp:140,a:48,d:40,mv:2,m:95,i:65,fac:2,t:'敵を撃破すると、もう一度行動できる'},
+hvy:{n:'重戦車',cls:'a',hp:205,a:64,d:58,mv:1,m:150,i:120,fac:3,t:'戦車に強い。撃破すると、もう一度行動できる'},
+rkt:{n:'ロケット砲',cls:'r',hp:75,a:62,d:10,mv:1,m:130,i:95,fac:3,t:'反撃なしで歩兵に大打撃。要塞の守りを半減'},
+des:{n:'駆逐艦',cls:'w',hp:110,a:38,d:34,mv:3,m:80,i:60,fac:1,sea:1,t:'潜水艦に強い。輸送船も襲う'},
+sub:{n:'潜水艦',cls:'b',hp:80,a:54,d:18,mv:2,m:85,i:70,fac:1,sea:1,t:'戦艦と空母に強い。反撃は駆逐艦からだけ'},
 bat:{n:'戦艦',cls:'w',hp:230,a:62,d:58,mv:2,m:170,i:150,fac:3,sea:1,t:'沿岸の敵を艦砲射撃できる'},
-cvn:{n:'空母',cls:'w',hp:180,a:56,d:20,mv:2,m:210,i:180,fac:3,sea:1,rg:2,t:'2つ先まで反撃なしで攻撃'}};
+cvn:{n:'空母',cls:'w',hp:180,a:56,d:20,mv:2,m:210,i:180,fac:3,sea:1,rg:2,t:'2つ先まで反撃なしで攻撃。戦艦に強い'}};
 const FAC={
 city:{n:'都市拡張',m:l=>70*(l+1),i:l=>20*l,max:5,t:'収入と回復、守りが上がる'},
 fac:{n:'工場建設',m:l=>60*(l+1),i:l=>25*l,max:5,t:'工業力が増え、上位兵器を解禁'},
@@ -146,7 +148,7 @@ const TK={s:'inf',r:'gun',a:'arm',w:'sea',b:'sea'};
 /* 実在の将軍。c=国, u=絵に使う兵種, h=主な戦歴。キーは保存データ互換のため変えない */
 const GEN={
 holt:{n:'ニコライ・ヴォロノフ',c:'usr',u:'rkt',m:0,tr:'砲術',t:'野砲・ロケット砲の攻撃 +30%',h:'赤軍の砲兵を率いた砲兵元帥'},
-wern:{n:'ハインツ・グデーリアン',c:'ger',u:'tnk',m:250,tr:'電撃戦',t:'敵を撃破すると、もう一度行動できる(1ターン1回)',h:'1940年、装甲軍団で西部戦線を突破'},
+wern:{n:'ハインツ・グデーリアン',c:'ger',u:'tnk',m:250,tr:'電撃戦',t:'敵を撃破したあとの追加行動が1回増える(どの兵種でも)',h:'1940年、装甲軍団で西部戦線を突破'},
 rome:{n:'エルヴィン・ロンメル',c:'ger',u:'tnk',m:280,tr:'砂漠の狐',t:'装甲部隊の攻撃 +30%',h:'北アフリカでアフリカ軍団を指揮'},
 nohr:{n:'エーリッヒ・フォン・マンシュタイン',c:'ger',u:'hvy',m:220,tr:'反撃',t:'反撃の威力 +50%',h:'1943年、ハリコフ周辺で反攻'},
 varg:{n:'ゲオルギー・ジューコフ',c:'usr',u:'hvy',m:350,tr:'猛将',t:'すべての攻撃 +25%',h:'モスクワ防衛とベルリン攻略を指揮'},
@@ -181,17 +183,17 @@ const NAVY=[{s2:['uk','des'],s3:['uk','bat'],s5:['uk','des'],s1:['uk','cvn'],s24
 {s2:['uk','des'],s3:['usa','cvn'],s1:['uk','bat'],s24:['usr','des','sub'],s25:['usr','bat'],s13:['usa','cvn'],s16:['ita','des'],s19:['uk','des'],s28:['usr','sub','sub'],s21:['usr','bat'],s18:['gre','des'],s22:['usr','sub']}];
 const sp=s=>s.split(' ');
 const SC=[
-{id:'a1',ch:0,n:'ポーランド電撃戦',d:'1939年9月',e:0,me:'ger',T:8,m:100,mo:260,goals:'war krk lwo',sub:'ber ste brs brn pra lei gdy poz war krk lwo bli vil kon s24 deb',own:{deb:'x'},add:{war:['art','inf'],krk:['inf','inf'],lwo:['inf'],poz:['inf','inf'],ste:['tnk'],brs:['tnk','art'],brn:['car'],kon:['art']},t:'装甲部隊を先頭に国境を突破し、ワルシャワを陥とせ。野砲で削ってから戦車で突入するのが基本。'},
-{id:'a2',inc:[60,50],ch:0,n:'西方電撃戦',d:'1940年5月',e:0,me:'ger',T:13,m:140,mo:380,goals:'ams bru lil par',sub:'ham kol frk mun ams bru lil par nor bre nan lyo bor lon ply man s2 s3 swi',own:{swi:'x'},add:{kol:['tnk','car'],frk:['tnk','art'],ham:['inf'],lil:['inf']},t:'国境の要塞ナンシーは堅い。低地諸国を抜けてパリへ回り込め。英本土からの増援にも注意。'},
+{id:'a1',ch:0,n:'ポーランド電撃戦',d:'1939年9月',e:0,me:'ger',T:7,m:100,mo:260,goals:'war krk lwo',sub:'ber ste brs brn pra lei gdy poz war krk lwo bli vil kon s24 deb',own:{deb:'x'},add:{war:['art','inf'],krk:['inf','inf'],lwo:['inf'],poz:['inf','inf'],ste:['tnk'],brs:['tnk','art'],brn:['car'],kon:['art']},t:'装甲部隊を先頭に国境を突破し、ワルシャワを陥とせ。野砲で削ってから戦車で突入するのが基本。'},
+{id:'a2',inc:[60,50],ch:0,n:'西方電撃戦',d:'1940年5月',e:0,me:'ger',T:12,m:140,mo:380,goals:'ams bru lil par',sub:'ham kol frk mun ams bru lil par nor bre nan lyo bor lon ply man s2 s3 swi',own:{swi:'x'},add:{kol:['tnk','car'],frk:['tnk','art'],ham:['inf'],lil:['inf']},t:'国境の要塞ナンシーは堅い。低地諸国を抜けてパリへ回り込め。英本土からの増援にも注意。'},
 {id:'a3',ch:0,n:'砂漠の戦車戦',d:'1942年6月',e:0,me:'ita',T:14,m:160,mo:360,goals:'alx cai',sub:'tun tri ben tob alx cai jer cyp kre pal nap tar s13 s14 s15 s16 s19 s20',own:{tun:'x',kre:'ger'},a:'ita ger',b:'uk',add:{ben:['tnk','car'],tob:['tnk','art'],alx:['tnk','inf'],cai:['art']},t:'補給線は地中海の向こう。輸送船を守りながらエジプトを攻略せよ。'},
-{id:'a4',ch:0,n:'東方への進撃',d:'1941年6月',e:0,me:'ger',T:16,m:240,mo:600,goals:'len mos kie',sub:'ber ste brs brn kon gdy poz war krk lwo bli vil kau rig tal len psk min smo kie ode dni kha bry mos vor vol gor ias buc clu deb bud sev rst s24 s25 s26 s21 s22 hel oul ptz',own:{gdy:'ger',poz:'ger',war:'ger',krk:'ger',lwo:'usr',bli:'usr',vil:'usr',kau:'usr',rig:'usr',tal:'usr'},a:'ger rom hun fin',b:'usr',add:{war:['tnk','tnk','art'],kon:['tnk','art','inf'],krk:['tnk','art','car'],brs:['tnk','inf'],poz:['inf','art']},t:'広大な戦線での消耗戦。時間がたつほど敵の工業力が効いてくる。'},
+{id:'a4',ch:0,n:'東方への進撃',d:'1941年6月',e:0,me:'ger',T:14,m:240,mo:600,goals:'len mos kie',sub:'ber ste brs brn kon gdy poz war krk lwo bli vil kau rig tal len psk min smo kie ode dni kha bry mos vor vol gor ias buc clu deb bud sev rst s24 s25 s26 s21 s22 hel oul ptz',own:{gdy:'ger',poz:'ger',war:'ger',krk:'ger',lwo:'usr',bli:'usr',vil:'usr',kau:'usr',rig:'usr',tal:'usr'},a:'ger rom hun fin',b:'usr',add:{war:['tnk','tnk','art'],kon:['tnk','art','inf'],krk:['tnk','art','car'],brs:['tnk','inf'],poz:['inf','art']},t:'広大な戦線での消耗戦。時間がたつほど敵の工業力が効いてくる。'},
 {id:'b1',inc:[170,140],ch:1,n:'エジプトの反攻',d:'1942年10月',e:1,me:'uk',T:16,m:110,mo:340,goals:'ben tri tun',sub:'tun tri ben tob alx cai jer cyp kre pal s13 s14 s15 s16 s19 s20',own:{tob:'ger',ben:'ita',tun:'ger'},a:'ita ger',b:'uk',add:{alx:['tnk','art','tnk'],cai:['tnk','inf'],tob:['inf','art']},t:'守りを固めた敵戦車部隊を突破し、北アフリカから枢軸軍を一掃せよ。'},
-{id:'b2',ch:1,n:'ドニエプルを越えて',d:'1943年8月',e:1,me:'usr',T:10,m:150,mo:480,goals:'smo kie dni ode',sub:'mos bry vor kha rst stg gor smo min kie dni ode sev bli lwo psk len ias buc clu kub s21 s22',add:{bry:['tnk','rkt'],kha:['tnk','rkt','hvy'],mos:['tnk','art'],kie:['tnk','tnk','inf'],dni:['tnk','inf','art'],smo:['tnk','inf'],min:['tnk']},a:'ger rom',b:'usr',t:'ロケット砲で敵陣を砕き、ウクライナを奪回せよ。'},
+{id:'b2',ch:1,n:'ドニエプルを越えて',d:'1943年8月',e:1,me:'usr',T:9,m:150,mo:480,goals:'smo kie dni ode',sub:'mos bry vor kha rst stg gor smo min kie dni ode sev bli lwo psk len ias buc clu kub s21 s22',add:{bry:['tnk','rkt'],kha:['tnk','rkt','hvy'],mos:['tnk','art'],kie:['tnk','tnk','inf'],dni:['tnk','inf','art'],smo:['tnk','inf'],min:['tnk']},a:'ger rom',b:'usr',t:'ロケット砲で敵陣を砕き、ウクライナを奪回せよ。'},
 {id:'b3',inc:[230,190],ch:1,n:'イタリア上陸',d:'1943年7月',e:1,me:'usa',T:18,m:180,mo:460,goals:'pal nap rom',sub:'orn alg tun tri pal cag nap tar rom fir mil ven tir ath s10 s11 s12 s13 s14 s15 s16 s17 zag srj',own:{tun:'usa',tri:'uk',tir:'x',ath:'x',zag:'x',srj:'x'},a:'ita ger',b:'usa uk',add:{tun:['tnk','inf','art'],alg:['tnk','inf'],tri:['inf','tnk'],s14:['usa','bat','des'],mil:['ger','tnk'],rom:['ger','tnk']},t:'まず制海権、次にシチリア。港から海へ出た部隊は輸送船になり、とても脆い。'},
 {id:'b4',inc:[340,280],ch:1,n:'大西洋の壁',d:'1944年6月',e:1,me:'usa',T:22,m:220,mo:620,goals:'nor par bru kol',sub:'lon man ply edi nor bre lil par bru ams nan lyo bor tls mrs kol ham frk mun s2 s3 s5 s7 swi',own:{ply:'usa',swi:'x'},a:'ger',b:'usa uk',add:{ply:['hvy','inf','tnk'],lon:['inf','tnk','art'],s3:['usa','bat','des'],s2:['uk','bat'],par:['tnk']},t:'ノルマンディーに橋頭堡を築き、パリを解放してライン川へ進め。艦砲射撃と空爆が鍵。'},
 {id:'b5',inc:[320,270],ch:1,n:'ベルリンへの道',d:'1945年1月',e:1,me:'usr',T:16,m:260,mo:700,goals:'war brs ber',sub:'bli vil min kau kon gdy ste poz war krk lwo brs ber lei ham pra brn wie bud deb clu mun frk kie s24',own:{bli:'usr',vil:'usr',min:'usr',kau:'usr',lwo:'usr',kie:'usr',clu:'usr',deb:'hun'},a:'ger hun',b:'usr',add:{bli:['hvy','rkt','tnk'],lwo:['tnk','rkt','art'],vil:['tnk','art','inf'],ber:['hvy','inf'],war:['tnk','art']},t:'残存する重戦車部隊が待ち受ける。圧倒的な火力で最後の首都へ。'},
-{id:'c1',ch:2,n:'鉄のカーテン',d:'1955年',e:2,me:'usa',T:14,m:260,mo:640,goals:'ber pra lei',sub:'ham kol frk mun ams bru lil nan dnk ber lei ste brs pra brn poz war krk gdy s24 s2 s29 par',add:{frk:['hvy','tnk','art'],mun:['tnk','art'],kol:['tnk'],ber:['hvy','inf','rkt'],lei:['tnk','rkt','hvy'],pra:['tnk','art','inf'],poz:['hvy','rkt']},t:'東側の大機甲部隊が国境に集結している。最初の数ターンは守りに徹し、反撃の機会を待て。'},
-{id:'c2',inc:[320,260],ch:2,n:'ライン川への突進',d:'1955年',e:2,me:'usr',T:18,m:300,mo:700,goals:'ham frk kol bru',sub:'ham kol frk mun ams bru lil nan dnk par nor ber lei ste brs pra brn poz war krk gdy s24 s2 s3 s29 lon',own:{poz:'usr',brs:'usr'},add:{poz:['hvy','rkt','tnk'],brs:['hvy','tnk','art'],ber:['hvy','tnk','rkt'],lei:['tnk','hvy','rkt'],frk:['tnk']},t:'西側の空軍力は脅威だ。対空砲を整え、速度で押し切れ。'}];
+{id:'c1',ch:2,n:'鉄のカーテン',d:'1955年',e:2,me:'usa',T:12,m:260,mo:640,goals:'ber pra lei',sub:'ham kol frk mun ams bru lil nan dnk ber lei ste brs pra brn poz war krk gdy s24 s2 s29 par',add:{frk:['hvy','tnk','art'],mun:['tnk','art'],kol:['tnk'],ber:['hvy','inf','rkt'],lei:['tnk','rkt','hvy'],pra:['tnk','art','inf'],poz:['hvy','rkt']},t:'東側の大機甲部隊が国境に集結している。最初の数ターンは守りに徹し、反撃の機会を待て。'},
+{id:'c2',inc:[320,260],ch:2,n:'ライン川への突進',d:'1955年',e:2,me:'usr',T:16,m:300,mo:700,goals:'ham frk kol bru',sub:'ham kol frk mun ams bru lil nan dnk par nor ber lei ste brs pra brn poz war krk gdy s24 s2 s3 s29 lon',own:{poz:'usr',brs:'usr'},add:{poz:['hvy','rkt','tnk'],brs:['hvy','tnk','art'],ber:['hvy','tnk','rkt'],lei:['tnk','hvy','rkt'],frk:['tnk']},t:'西側の空軍力は脅威だ。対空砲を整え、速度で押し切れ。'}];
 const CH=['枢軸国戦役','連合国戦役','冷戦'];
 
 /* ===== 3. 戦闘の開始 ===== */
@@ -299,6 +301,19 @@ function capture(i,n){const P=S.p[i],o=P.o,N=S.nat[o];P.o=n;P.b=1;P.as=1;
 
 /* ===== 6. 戦闘 ===== */
 const VS={s:{s:1,r:1.15,a:.7,w:.5,b:.3},r:{s:1.15,r:1,a:.85,w:.8,b:.3},a:{s:1.15,r:1.3,a:1,w:.5,b:.3},w:{s:.75,r:.85,a:.75,w:1,b:.8},b:{s:0,r:0,a:0,w:1.25,b:.8}};
+/* 兵器の相性: [攻撃側][守備側]の倍率。1より大きいほど有利 */
+const MT={
+inf:{inf:1,car:.8,art:1.2,tnk:.6,hvy:.45,rkt:1.25},
+car:{inf:1.5,car:1,art:1.3,tnk:.65,hvy:.45,rkt:1.35},
+art:{inf:1.1,car:1.05,art:1,tnk:.95,hvy:.85,rkt:1},
+tnk:{inf:1,car:1.35,art:1.25,tnk:1,hvy:.75,rkt:1.3},
+hvy:{inf:.9,car:1.3,art:1.1,tnk:1.35,hvy:1,rkt:1.1},
+rkt:{inf:1.5,car:1,art:1.3,tnk:.75,hvy:.6,rkt:1.2},
+des:{des:1,sub:1.5,bat:.65,cvn:.9},sub:{des:.8,sub:.8,bat:1.5,cvn:1.6},bat:{des:1.3,sub:.5,bat:1,cvn:1.1},cvn:{des:1.05,sub:.7,bat:1.35,cvn:1.1}};
+const match=(a,d,sea)=>sea&&!UT[d].sea?VS[UT[a].cls].w:MT[a][d]??VS[UT[a].cls][UT[d].cls];   // sea=相手が輸送船
+const ADV=m=>m>=1.2?1:m<=.8?-1:0;
+const names=(t,s)=>Object.keys(MT[t]).filter(k=>ADV(MT[t][k])===s&&k!==t).map(k=>UT[k].n).join('、');
+const again=u=>(u.t==='tnk'||u.t==='hvy'?1:0)+(u.g==='wern'?1:0);   // 撃破したあとに追加で行動できる回数
 const boat=(u,i)=>L[i].sea&&!UT[u.t].sea;      // 海上の陸軍=輸送船
 function pow(u,i,def){const T=UT[u.t],k=TK[T.cls];let v=(def?T.d:T.a)*(.42+.58*u.hp/T.hp);
   v*=1+.09*S.nat[u.n].te[k]+.08*pk(u.n,k)+Math.min(.2,u.x*.04);
@@ -306,8 +321,8 @@ function pow(u,i,def){const T=UT[u.t],k=TK[T.cls];let v=(def?T.d:T.a)*(.42+.58*u
   if(u.g==='varg'&&!def)v*=1.25;if(u.g==='mont'&&!def)v*=1.1;if(u.g==='rome'&&!def&&T.cls==='a')v*=1.3;if(u.g==='gaul'&&def&&T.cls==='a')v*=1.6;if(u.g==='holt'&&T.cls==='r')v*=1.3;if(u.g==='haya'&&T.sea)v*=1.3;if(u.g==='nohr'&&def)v*=1.5;
   if(side(u.n)!==side(S.me))v*=[.9,1,1.08][S.diff];
   return v}
-function shield(u,i,by,at){let q=1;const P=S.p[i],T=UT[u.t];
-  if(!L[i].sea&&!(by&&by.g==='marc'))q-=P.t*.12+P.c*.03+(T.cls==='s'&&P.c>1?.06:0);
+function shield(u,i,by,at){let q=1;const P=S.p[i],T=UT[u.t],siege=by&&UT[by.t].cls==='r'?.5:1;
+  if(!L[i].sea&&!(by&&by.g==='marc'))q-=P.t*.12*siege+P.c*.03+(T.cls==='s'&&P.c>1?.06:0);
   if(boat(u,i))q*=at?1.2:1.7;q*=1-.05*pk(u.n,'def');if(u.g==='sokl')q*=.75;if(u.g==='mont')q*=.85;if(u.g==='gaul')q*=.9;if(u.g==='nimi'&&T.sea)q*=.7;if(u.g==='haya'&&T.sea)q*=.9;
   return Math.max(.35,q)}
 const flank=(n,i,from)=>Math.min(3,L[i].a.filter(j=>j!==from&&inPlay(j)&&S.p[j].u.some(u=>pal(n,u.n))).length);
@@ -322,24 +337,22 @@ function targets(u,i){if(!u.ok)return[];const T=UT[u.t],o=[],see=new Set(L[i].a)
     o.push(j)}
   return o}
 function odds(u,i,j){const d=best(j),T=UT[u.t],D=UT[d.t];
-  let a=pow(u,i)*VS[T.cls][boat(d,j)?'w':D.cls]*shield(d,j,u)*(1+.07*flank(u.n,j,i));
-  if(T.t==='des'&&D.cls==='b')a*=1.5;if(u.t==='des'&&D.cls==='b')a*=1.6;
+  let a=pow(u,i)*match(u.t,d.t,boat(d,j))*shield(d,j,u)*(1+.07*flank(u.n,j,i));
   let c=0;const quiet=T.cls==='r'||T.rg||(T.cls==='b'&&d.t!=='des');
-  if(!quiet){c=pow(d,j,1)*VS[D.cls][T.cls]*shield(u,i,null,1);if(D.cls==='r')c*=.7;if(T.sea&&!L[j].sea)c*=.5}
+  if(!quiet){c=pow(d,j,1)*match(d.t,u.t,boat(u,i))*shield(u,i,null,1);if(D.cls==='r')c*=.7;if(T.sea&&!L[j].sea)c*=.5}
   if(!L[j].sea&&S.p[j].t&&!T.rg&&T.cls!=='r')c+=S.p[j].t*5;
-  return{d,a:Math.max(3,a),c}}
+  return{d,a:Math.max(3,a),c,m:boat(d,j)?0:ADV(match(u.t,d.t))}}
 const roll=v=>Math.round(v*(.82+Math.random()*.36));
 function doAttack(u,i,j){const o=odds(u,i,j),d=o.d,a=Math.min(d.hp,roll(o.a));
-  const e={t:'at',u,d,i,j,uh:u.hp,dh:d.hp,a,c:0,dt:d.t,ut:u.t};d.hp-=a;const ev=[e];
+  const e={t:'at',u,d,i,j,uh:u.hp,dh:d.hp,a,c:0,dt:d.t,ut:u.t,m:o.m};d.hp-=a;const ev=[e];
   const kill=d.hp<=0;
   if(o.c>0){let c=roll(o.c*(kill?.35:Math.max(.5,1-a/UT[d.t].hp*.5)));c=Math.min(u.hp,c);e.c=c;u.hp-=c}
   e.kill=kill;e.die=u.hp<=0;u.mp=0;u.ok=0;u.x+=kill?2:.5;d.x+=.4;
   if(e.die){takeOut(u,i);drop(u)}
   if(kill){takeOut(d,j);drop(d);
-    if(!e.die){if(u.g==='wern'&&!u.re){u.re=1;u.ok=1;u.mp=1}
+    if(!e.die){if((u.re||0)<again(u)){u.re=(u.re||0)+1;u.ok=1;u.mp=1;e.again=1}
       const T=UT[u.t];
-      if(!S.p[j].u.length&&T.cls!=='r'&&!T.sea&&!L[j].sea&&L[i].a.includes(j)){takeOut(u,i);ev.push({t:'mv',u,pa:[i,j]});ev.push(...capture(j,u.n));S.p[j].u.push(u);
-        if(u.t==='tnk'||u.t==='car'){if(!u.re)u.mp=0}}}}
+      if(!S.p[j].u.length&&T.cls!=='r'&&!T.sea&&!L[j].sea&&L[i].a.includes(j)){takeOut(u,i);ev.push({t:'mv',u,pa:[i,j]});ev.push(...capture(j,u.n));S.p[j].u.push(u);}}}
   return ev}
 function drop(u){if(mine(u.n))S.lost++;else if(side(u.n)!==side(S.me))S.kill++;if(u.g&&S.gen[u.g])S.gen[u.g]='x'}
 
@@ -430,7 +443,8 @@ function*aiTurn(n){
   for(const i of c){if(N.m<45||units>=lim)break;if(S.p[i].b)continue;
     if((F[i]??20)>5&&!threat(i)&&k++>1)continue;
     const T=LT.filter(t=>!whyNot(n,i,t));if(!T.length)continue;
-    const w=T.map(t=>({inf:threat(i)?3:2,car:1,art:2.4,tnk:4,hvy:3,rkt:2.4}[t]));
+    const near=L[i].a.flatMap(j=>inPlay(j)&&!L[j].sea?S.p[j].u.filter(v=>foe(n,v.n)):[]);
+    const w=T.map(t=>({inf:threat(i)?3:2,car:1.6,art:2.4,tnk:4,hvy:3,rkt:2.4}[t])*(near.length?(near.reduce((s,v)=>s+match(t,v.t),0)/near.length)**2:1));
     let t=T[pick(w,R())];if(threat(i)===0&&t==='inf'&&S.p[i].f>1&&N.i>60&&R()<.6)continue;
     if('uk usa ger ita usr'.includes(n)&&port(i)&&R()<.1){const s=['des','sub','bat'].filter(t=>!whyNot(n,i,t));if(s.length)t=s[R()*s.length|0]}
     yield build(n,i,t);units++}
@@ -649,7 +663,7 @@ function drawTop(now){const g=tg;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,top
     const f=U&&a.includes(U)?U:best(i)&&!hide.has(best(i).id)?best(i):a[0],r=a.filter(u=>u!==f);
     r.slice(0,2).forEach((u,k)=>spr(g,look(u,i),u.n,x+(k?16:-16),y-9,.8,dirOf(u)));
     unitAt(g,f,i,x,y,1,a.length,!busy&&a.some(u=>u.n===S.me&&u.ok))}
-  if(U)TG.forEach(j=>{const o=odds(U,sel,j);arrow(g,sel,j,'#d83c22');const[x,y]=upos(j);txt(g,'−'+Math.round(Math.min(o.a,o.d.hp)),x,y-40,'#ffe08a',19);if(o.c>0)txt(g,'反撃 −'+Math.round(Math.min(o.c,U.hp)),x,y-59,'#ffb09d',14)});
+  if(U)TG.forEach(j=>{const o=odds(U,sel,j);arrow(g,sel,j,'#d83c22');const[x,y]=upos(j);txt(g,'−'+Math.round(Math.min(o.a,o.d.hp)),x,y-40,'#ffe08a',19);if(o.c>0)txt(g,'反撃 −'+Math.round(Math.min(o.c,U.hp)),x,y-59,'#ffb09d',14);if(o.m)txt(g,o.m>0?'有利':'不利',x+36,y-40,o.m>0?'#b8ff7a':'#c9d2da',14)});
   if(air==='bomb')airT(S.me,sel,air).forEach(j=>{const[x,y]=upos(j);txt(g,'−'+Math.round(Math.min(best(j).hp,bombV(S.me,j))),x,y-40,'#ffe08a',19)});
   fx=fx.filter(f=>{const t=(now-f.s)/f.d;if(t>=1)return false;if(t>=0)f.f(g,t);return true});if(fx.length)dT=1}
 function loop(now){if(!$('game').hidden){if(dB){dB=0;drawBase()}if(dT){dT=0;drawTop(now)}}requestAnimationFrame(loop)}
@@ -667,7 +681,7 @@ async function play(ev,isAI){const q=isAI?[1,.45,.12][PF.opt.spd-1]??1:1;
     else if(e.t==='at'){const me=e.u.n===S.me||e.d.n===S.me;if(isAI&&me&&!seen(e.j))await pan(e.j);
       if(me&&PF.opt.fx&&!calm&&!(isAI&&PF.opt.spd===3))await cutin(e);
       else if(seen(e.j)||seen(e.i)){const[a,b]=upos(e.i),[c,d]=upos(e.j);snd('shot');add(160,(g,t)=>ln(g,'#ffe08a',4,a+(c-a)*t*.8,b-14+(d-b)*t*.8,a+(c-a)*t,b-14+(d-b)*t));boom(c,d-12,1,120);if(e.c)boom(a,b-12,.7,220);await wait((isAI?230:380)*q)}
-      num(e.j,'−'+e.a,'#ffe08a');if(e.c)num(e.i,'−'+e.c,'#ffb09d',120)}
+      if(e.again&&e.u.n===S.me){num(e.j,'もう一度行動','#b8ff7a',350);snd('ok')}num(e.j,'−'+e.a,'#ffe08a');if(e.c)num(e.i,'−'+e.c,'#ffb09d',120)}
     else if(e.t==='cap'){dB=dT=1;if(!e.q&&(seen(e.i)))add(500,(g,t)=>{g.globalAlpha=.6*(1-t);g.fillStyle='#ffffff';g.fill(L[e.i].P);g.globalAlpha=1})}
     else if(e.t==='log'){toast(e.s,3600);S.log.unshift(`${S.turn}ターン目 ${e.s}`);S.log.length=Math.min(40,S.log.length)}
     else if(e.t==='new'){if(!isAI)snd('go');const[x,y]=upos(e.i);if(seen(e.i))add(300,(g,t)=>{g.strokeStyle='#ffffff';g.lineWidth=4*(1-t);g.beginPath();g.arc(x,y-10,10+t*34,0,7);g.stroke()});dT=1}
@@ -692,7 +706,7 @@ function cutin(e){return new Promise(done=>{const c=$('cc'),box=$('cut');box.hid
     const sh=h1>0&&h1<.5||e.c&&h2>0&&h2<.5?Math.sin(t)*3:0;g.save();g.translate(sh,0);
     team(e.d,e.dt,e.j,B,la?-1:1,e.dh,e.dh-e.a,h1);team(e.u,e.ut,e.i,A,la?1:-1,e.uh,e.uh-e.c,e.c?h2:0);
     const m=W*.1*(la?1:-1);shots(A+m,B,(t-400)/330,VS[UT[e.ut].cls]===VS.r||e.ut==='cvn');bang(B,(t-640)/520,e.kill);if(e.c){shots(B-m,A,(t-930)/300);bang(A,(t-1150)/480)}g.restore();
-    if(h1>0)txt(g,'−'+e.a,B,H*.36-n(h1)*12,'#ffe08a',34);if(e.kill&&h1>.6)txt(g,'撃破',B,H*.36+26,'#ffffff',22);if(e.c&&h2>0)txt(g,'−'+e.c,A,H*.36-n(h2)*12,'#ffb09d',34);
+    if(h1>0)txt(g,'−'+e.a,B,H*.36-n(h1)*12,'#ffe08a',34);if(e.kill&&h1>.6)txt(g,'撃破',B,H*.36+26,'#ffffff',22);if(e.m&&h1>0)txt(g,e.m>0?'相性 有利':'相性 不利',B,H*.36-n(h1)*12-30,e.m>0?'#b8ff7a':'#dfe5ea',16);if(e.c&&h2>0)txt(g,'−'+e.c,A,H*.36-n(h2)*12,'#ffb09d',34);
     requestAnimationFrame(fr)};requestAnimationFrame(fr)})}
 $('cut').onclick=()=>skip&&skip();
 
@@ -743,6 +757,7 @@ function hud(){if(!S)return;const N=S.nat[S.me],[m,i]=income(S.me),w=waiting().l
   $('hud').innerHTML=`${flag(S.cur||S.me)}<b>${S.cur?NAT[S.cur].n+'が行動中':NAT[S.me].n}</b><span class="cur"><small>ターン</small><b>${S.turn}${S.T?' / '+S.T:''}</b></span><span class="cur"><small>資金</small><b>${N.m}</b><small>+${m}</small></span><span class="cur"><small>工業力</small><b>${N.i}</b><small>+${i}</small></span><span class="sp"></span><button id="bRe" ${busy?'disabled':''}>研究</button><button id="bMe" ${busy?'disabled':''}>メニュー</button>`;
   $('bRe').onclick=pTech;$('bMe').onclick=pMenu;$('bEn').disabled=$('bNx').disabled=!!busy;$('bNx').textContent=w?`次の部隊 ${w}`:'全部隊 行動済み';if(!w)$('bNx').disabled=true}
 const goalLi=()=>S.goals.map(i=>`<li>${flag(own(i))&&`<span style="width:30px;height:20px;flex:none;display:block">${flag(own(i))}</span>`}<button data-go="${i}">${side(own(i))===side(S.me)?'占領済み ':''}${L[i].n}</button></li>`).join('');
+const lk=t=>{const a=names(t,1),b=names(t,-1);return`<p class="mt">${a?`<span><b>有利</b>${a}</span>`:''}${b?`<span><b class="x">不利</b>${b}</span>`:''}</p>`};
 function dock(){const d=$('dock');if(!S)return;let h='';
   if(!sel){h=`<div class="hd">${flag(S.me)}<div><h2>作戦目標</h2><small>${S.T?`${S.T}ターン以内にすべて占領`:'敵陣営の首都をすべて占領'}</small></div></div><ul class="gl">${goalLi()}</ul><p class="nt">緑の点がある部隊はまだ動けます。部隊をタップすると、青い矢印が移動先、赤い矢印が攻撃先です。自国の都市をタップすると部隊を生産できます。</p>${undo?'<button data-a="undo">移動を取り消す</button>':''}`}
   else{const i=sel,P=S.p[i],p=L[i],n=P.o,my=n===S.me;
@@ -750,7 +765,7 @@ function dock(){const d=$('dock');if(!S)return;let h='';
     else h=`<div class="hd">${flag(n)}<div><h2>${p.n}</h2><small>${NAT[n].n}、${side(n)==='n'?'中立':live(n)?S.tl[side(n)]:S.tl[side(n)]+'寄り、未参戦'}</small></div></div><div class="pv"><span>都市 <i>${pips(P.c,5)}</i></span><span>工場 <i>${pips(P.f,5)}</i></span>${P.t?`<span>要塞 <i>${pips(P.t,3)}</i></span>`:''}${port(i)?'<span>港</span>':''}${P.r?'<span>飛行場</span>':''}${P.aa?'<span>対空砲</span>':''}</div>`;
     if(P.u.length)h+=`<div class="us">${P.u.map((u,k)=>`<button class="uc ${u===U?'on':''}" data-u="${k}">${cv(look(u,i),u.n)}${boat(u,i)?UT[u.t].n+'(輸送)':UT[u.t].n}${u.g?' ★':''}<br>${u.hp} / ${UT[u.t].hp}<div class="bar"><i style="width:${u.hp/UT[u.t].hp*100}%"></i></div></button>`).join('')}</div>`;
     if(P.u.length&&cut(i))h+=`<p class="nt">補給を断たれています。毎ターン体力が減ります。</p>`;
-    if(U&&U.n===S.me){const v=Math.min(5,U.x/1|0);h+=`<p class="nt">攻撃 ${Math.round(pow(U,i))}、反撃 ${Math.round(pow(U,i,1))}、移動力 ${U.mp}、経験 ${v}/5。${U.g?`${GEN[U.g].n}が指揮(${GEN[U.g].tr})。`:''}${UT[U.t].t}</p><div class="row">${U.g?'':`<button data-a="gen">指揮官を配属</button>`}${U.ok?'<button data-a="wait">待機</button>':''}${undo?'<button data-a="undo">移動を取り消す</button>':''}</div>`}
+    if(U&&U.n===S.me){const v=Math.min(5,U.x/1|0);h+=`<p class="nt">攻撃 ${Math.round(pow(U,i))}、反撃 ${Math.round(pow(U,i,1))}、移動力 ${U.mp}、経験 ${v}/5。${U.g?`${GEN[U.g].n}が指揮(${GEN[U.g].tr})。`:''}${UT[U.t].t}。</p>${lk(U.t)}<div class="row">${U.g?'':`<button data-a="gen">指揮官を配属</button>`}${U.ok?'<button data-a="wait">待機</button>':''}${undo?'<button data-a="undo">移動を取り消す</button>':''}</div>`}
     else if(undo)h+='<button data-a="undo">移動を取り消す</button>';
     if(!p.sea&&!my&&side(n)!==side(S.me)&&!live(n))h+=`<button class="r" data-a="war">${NAT[n].n}に宣戦布告</button><p class="nt">中立国を攻めるには宣戦が必要です。相手は敵陣営に加わります。</p>`;
     if(my&&!busy){const T=[['l','陸軍'],['a','航空'],['f','施設']];if(port(i))T.splice(1,0,['s','海軍']);if(!T.some(t=>t[0]===tab))tab='l';
@@ -803,7 +818,8 @@ function pSet(){const o=PF.opt,sg=(k,a)=>`<div class="tabs" data-k="${k}">${a.ma
   pb.querySelectorAll('[data-k]').forEach(r=>r.onclick=e=>{const b=e.target.closest('button');if(!b)return;o[r.dataset.k]=+b.dataset.v;savePF();r.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b))});
   $('cp').onclick=()=>navigator.clipboard.writeText($('code').value).then(()=>$('ms').textContent='コピーしました',()=>{$('code').select();$('ms').textContent='選択しました。手動でコピーしてください'});
   $('im').onclick=()=>{try{const p=JSON.parse(decodeURIComponent(atob($('code').value.trim())));if(!Array.isArray(p.gens)||!Number.isFinite(p.medal)||!Number.isFinite(p.total))throw 0;usePF(p);savePF();prof();$('ms').textContent='読み込みました'}catch(e){$('ms').textContent='読み込めませんでした。文字列が途中で切れていないか確認してください'}}}
-function pHelp(){open_(tp('遊び方')+`<ol><li><b>動かす。</b>部隊をタップすると、青い矢印が移動先、赤い矢印が攻撃先。赤い矢印の上の数字は、与える損害と受ける反撃の予想です。</li><li><b>占領する。</b>敵のいない敵地に入れば自分の領土になります。守備隊を全滅させると、歩兵と装甲部隊はそのまま進駐します。</li><li><b>生産する。</b>自国の都市をタップし、カードを選びます。1つの都市で1ターンに1回。戦車は工場Lv2、重戦車とロケット砲はLv3が必要です。</li><li><b>海を渡る。</b>港のある地域から海へ出ると輸送船になります。とても脆いので、先に軍艦で海を押さえましょう。</li><li><b>ターン終了。</b>収入が入り、部隊が少し回復します。</li></ol><h3>勝つためのコツ</h3><ul><li>野砲とロケット砲は反撃を受けません。先に砲撃で削り、最後に戦車で突入します。</li><li>複数の方向から囲むと攻撃力が上がります(1方向ごとに+7%、最大21%)。</li><li>まわりをすべて敵に囲まれた部隊は補給が切れ、毎ターン弱ります。都市Lv4以上と港は例外です。</li><li>首都を落とし、領土を4割以下にすると、その国は降伏します。</li><li>勝って得た勲功で、指揮官を雇い、勲章を上げましょう。</li></ul><p class="nt">パソコンでは、Nで次の部隊、Eでターン終了、Zで移動の取り消し。ホイールで拡大縮小。</p>`)}
+const mtab=a=>`<div class="mw"><table class="mx"><tr><th></th>${a.map(t=>`<th>${UT[t].n}</th>`).join('')}</tr>${a.map(t=>`<tr><th>${UT[t].n}</th>${a.map(d=>{const m=MT[t][d];return`<td class="${m>=1.2?'g':m<=.8?'b':''}">${m>=1.45?'◎':m>=1.2?'○':m<=.6?'×':m<=.8?'△':'−'}</td>`}).join('')}</tr>`).join('')}</table></div>`;
+function pHelp(){open_(tp('遊び方')+`<ol><li><b>動かす。</b>部隊をタップすると、青い矢印が移動先、赤い矢印が攻撃先。赤い矢印の上の数字は、与える損害と受ける反撃の予想です。</li><li><b>占領する。</b>敵のいない敵地に入れば自分の領土になります。守備隊を全滅させると、歩兵と装甲部隊はそのまま進駐します。</li><li><b>生産する。</b>自国の都市をタップし、カードを選びます。1つの都市で1ターンに1回。戦車は工場Lv2、重戦車とロケット砲はLv3が必要です。</li><li><b>海を渡る。</b>港のある地域から海へ出ると輸送船になります。とても脆いので、先に軍艦で海を押さえましょう。</li><li><b>ターン終了。</b>収入が入り、部隊が少し回復します。</li></ol><h3>兵器の相性</h3><p>左の兵器が、上の相手を攻撃したときの威力です。◎は大きく有利、○は有利、△は不利、×は大きく不利。</p>${mtab(['inf','car','art','tnk','hvy','rkt'])}${mtab(['des','sub','bat','cvn'])}<ul><li>中戦車と重戦車は、敵を撃破すると1ターンに1回だけ、もう一度行動できます。</li><li>野砲とロケット砲は、要塞の守りを半分にします。</li></ul><h3>勝つためのコツ</h3><ul><li>野砲とロケット砲は反撃を受けません。先に砲撃で削り、最後に戦車で突入します。</li><li>複数の方向から囲むと攻撃力が上がります(1方向ごとに+7%、最大21%)。</li><li>まわりをすべて敵に囲まれた部隊は補給が切れ、毎ターン弱ります。都市Lv4以上と港は例外です。</li><li>首都を落とし、領土を4割以下にすると、その国は降伏します。</li><li>勝って得た勲功で、指揮官を雇い、勲章を上げましょう。</li></ul><p class="nt">パソコンでは、Nで次の部隊、Eでターン終了、Zで移動の取り消し。ホイールで拡大縮小。</p>`)}
 
 /* ===== 18. 進行 ===== */
 function prof(){$('pfl').textContent=`${RANK[rankOf(PF.total)][1]}、勲功 ${PF.medal}`;$('bGo').hidden=!ld('bt')&&!(S&&!S.over)}
