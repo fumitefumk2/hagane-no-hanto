@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8"><title>鋼の版図</title>
-<meta name="claude:search" content="鋼の版図は、20世紀のヨーロッパを舞台にしたターン制の戦略ウォーゲーム。地図の地域を取り合い、部隊を生産し、指揮官と勲章で軍を育てる。戦役シナリオと、好きな国で戦う争覇モードがある。山脈や川を描いた立体的な地図と、実在の車両や軍装を元にした兵器の絵。実在の将軍を指揮官として雇える。陣取り、シミュレーション、世界の覇者のようなゲーム。">
+<meta name="claude:search" content="鋼の版図は、20世紀のヨーロッパを舞台にしたターン制の戦略ウォーゲーム。地図の地域を取り合い、部隊を生産し、指揮官と勲章で軍を育てる。戦役シナリオと、好きな国で戦う争覇モードがある。山脈や川を描いた立体的な地図と、実在の車両や軍装を元にした兵器の絵。実在の将軍を指揮官として雇える。自作のオーケストラ風BGM付き。陣取り、シミュレーション、世界の覇者のようなゲーム。">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
@@ -221,7 +221,7 @@ const CH=['枢軸国戦役','連合国戦役','冷戦'];
 
 /* ===== 3. 戦闘の開始 ===== */
 let S=null;                                    // 進行中の戦闘
-let PF={medal:0,total:0,gens:['holt'],perk:{},won:{},conq:{},opt:{fx:1,snd:1,spd:1,cf:1}};
+let PF={medal:0,total:0,gens:['holt'],perk:{},won:{},conq:{},opt:{fx:1,snd:1,spd:1,cf:1,bgm:2}};
 let uid=1;
 const mk=(t,n)=>({id:uid++,t,n,hp:UT[t].hp,x:0,mp:0,ok:0});
 /* 経験値: 攻撃+1、撃破+3、攻撃を受けて生き残る+1。1段階ごとに攻撃・反撃+7%、最大体力+6% */
@@ -634,7 +634,7 @@ const sv=(k,v)=>{try{localStorage.setItem('hanto1_'+k,JSON.stringify(v))}catch(e
 const ld=k=>{try{return JSON.parse(localStorage.getItem('hanto1_'+k))}catch(e){return null}};
 const okb=()=>{const b=ld('bt');return b&&b.S&&b.S.v===2?b:null};
 const savePF=()=>sv('pf',PF),saveS=()=>{if(S)sv('bt',S.over?null:{S,uid})};
-const usePF=p=>{if(p&&typeof p==='object'&&Array.isArray(p.gens)){PF=Object.assign(PF,p);PF.gens=PF.gens.filter(k=>GEN[k]);PF.opt=Object.assign({fx:1,snd:1,spd:1,cf:1},p.opt)}};
+const usePF=p=>{if(p&&typeof p==='object'&&Array.isArray(p.gens)){PF=Object.assign(PF,p);PF.gens=PF.gens.filter(k=>GEN[k]);PF.opt=Object.assign({fx:1,snd:1,spd:1,cf:1,bgm:2},p.opt)}};
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 
@@ -644,6 +644,29 @@ function snd(k){if(!PF.opt.snd)return;try{AC=AC||new(window.AudioContext||window
   if(k==='boom'||k==='shot'){const n=AC.sampleRate*(k==='boom'?.5:.12)|0,b=AC.createBuffer(1,n,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n)**2;
     const s=AC.createBufferSource(),f=AC.createBiquadFilter();s.buffer=b;f.type='lowpass';f.frequency.value=k==='boom'?420:1800;s.connect(f);f.connect(G);G.gain.value=k==='boom'?.5:.16;s.start()}
   else{const m={tap:[440],go:[330,392],ok:[523,659,784],no:[392,330,262]}[k]||[440];m.forEach((f,i)=>{const o=AC.createOscillator(),g=AC.createGain();o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.09,t+i*.11);g.gain.exponentialRampToValueAtTime(.001,t+i*.11+.16);o.connect(g);g.connect(G);o.start(t+i*.11);o.stop(t+i*.11+.18)})}}catch(e){}}
+
+/* BGM: 自作の曲。len は1回ぶんの長さ(秒)。ファイルの前後に重なりがあるので、途中のどこで折り返しても途切れない */
+const TUNE={title:{len:80},field1:{len:91.428563,next:'field2'},field2:{len:71.111094,next:'field1'},win:{once:1},lose:{once:1}};
+const VOL=[0,.2,.4,.68],BUF={};
+let BG=null,want=null,unlocked=false;            // BG=鳴っている曲, want=鳴らしたい曲
+const level=()=>VOL[PF.opt.bgm??2];
+function load(k){return BUF[k]||(BUF[k]=fetch('bgm-'+k+'.mp3').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>new Promise((ok,no)=>AC.decodeAudioData(b,ok,no))).catch(()=>{delete BUF[k];return null}))}
+function fade(b,t=.8){if(!b)return;clearTimeout(b.tm);const n=AC.currentTime;b.g.gain.cancelScheduledValues(n);b.g.gain.setValueAtTime(b.g.gain.value,n);b.g.gain.linearRampToValueAtTime(0,n+t);try{b.s.stop(n+t+.05)}catch(e){}}
+/* 繰り返しの継ぎ目: 終わりの0.05秒を、頭の直前の音へなめらかに混ぜる(1回だけ加工) */
+function seam(b,len){if(b.done)return;b.done=1;const r=b.sampleRate,a=Math.round(.2*r),e=Math.round((.2+len)*r),n=Math.round(.05*r);
+  for(let c=0;c<b.numberOfChannels;c++){const d=b.getChannelData(c);for(let i=0;i<=n+2;i++){const t=Math.min(1,i/n);d[e-n+i]=d[e-n+i]*(1-t)+d[a-n+i]*t}}}
+async function bgm(k){want=k;if(!unlocked||!AC||!level()||!k){if(BG&&AC){fade(BG);BG=null}return}
+  if(BG&&BG.k===k)return;const buf=await load(k);if(!buf||want!==k||!level()||(BG&&BG.k===k))return;
+  const T=TUNE[k];if(!T.once)seam(buf,T.len);const s=AC.createBufferSource(),g=AC.createGain(),n=AC.currentTime;s.buffer=buf;if(!T.once){s.loop=true;s.loopStart=.2;s.loopEnd=.2+T.len}
+  g.gain.setValueAtTime(0,n);g.gain.linearRampToValueAtTime(level(),n+(T.once?.05:1.2));s.connect(g);g.connect(AC.destination);fade(BG,T.once?.3:1);s.start(n,T.once?0:.25);
+  const b=BG={k,s,g};
+  if(T.next)b.tm=setTimeout(()=>{if(BG===b)bgm(T.next)},T.len*2000);      // 戦場の2曲は2回ずつ交互に流す
+  if(T.once)s.onended=()=>{if(BG===b)BG=null}}
+/* スマホは、画面に触れるまで音を出せない */
+function unlock(){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state!=='running')AC.resume()}catch(e){return}if(!unlocked){unlocked=true;if(want)bgm(want)}}
+for(const n of['pointerup','touchend','click','keydown'])addEventListener(n,unlock,true);
+document.addEventListener('visibilitychange',()=>{if(AC&&unlocked)document.hidden?AC.suspend():AC.resume()});
+const fieldTune=()=>S.mode==='sc'?(SC.findIndex(s=>s.id===S.sid)%2?'field1':'field2'):'field1';
 
 /* ===== 13. 地図の描画 ===== */
 let ROT=false;
@@ -888,8 +911,8 @@ function pMenu(){const g={};S.act.forEach(i=>{if(!L[i].sea)g[own(i)]=(g[own(i)]|
   open_(tp('戦況')+`<div class="li">${ns.map(n=>`<div style="display:grid;grid-template-columns:30px 8.5em minmax(0,1fr) 2em;gap:10px;align-items:center"><span style="display:block;height:20px">${flag(n)}</span><span style="font-size:14px;font-weight:700">${NAT[n].n}${live(n)?'':'(未参戦)'}</span><span style="height:12px;border-radius:2px;width:${g[n]/mx*100}%;background:${side(n)===side(S.me)?'var(--blue)':'var(--red)'}"></span><b>${g[n]}</b></div>`).join('')}</div>${S.log.length?`<h3>記録</h3><ul>${S.log.slice(0,8).map(s=>`<li>${s}</li>`).join('')}</ul>`:''}<div class="row"><button id="q1">遊び方</button><button id="q2">設定</button><button id="q3">保存してタイトルへ</button><button class="r" id="q4">撤退する</button></div>`);
   $('q1').onclick=pHelp;$('q2').onclick=pSet;$('q3').onclick=()=>{saveS();shut();home()};$('q4').onclick=()=>ask('撤退しますか?','この戦闘は敗北になります。','撤退',()=>{S.over=2;finish()})}
 function pSet(){const o=PF.opt,sg=(k,a)=>`<div class="tabs" data-k="${k}">${a.map(([v,n])=>`<button data-v="${v}" class="${o[k]===v?'on':''}">${n}</button>`).join('')}</div>`;
-  open_(tp('設定')+`<h3>移動と攻撃の操作</h3>${sg('cf',[[1,'2回押して実行'],[0,'1回で実行']])}<p class="nt">「2回押して実行」なら、1回目は下見だけです。どのマスを押しても駒は動きません。</p><h3>戦闘シーン</h3>${sg('fx',[[1,'表示する'],[0,'省略する']])}<h3>敵ターンの速さ</h3>${sg('spd',[[1,'標準'],[2,'速い'],[3,'最速']])}<h3>効果音</h3>${sg('snd',[[1,'鳴らす'],[0,'消す']])}<h3>記録の引っ越し</h3><p class="nt">進み具合はこのブラウザに保存されます。別の端末へ移すときは、この文字列をコピーして、移した先に貼り付けて読み込んでください。</p><textarea id="code" aria-label="記録コード">${btoa(encodeURIComponent(JSON.stringify(PF)))}</textarea><div class="row"><button id="cp">コピー</button><button id="im">貼り付けた記録を読み込む</button></div><p class="nt" id="ms" aria-live="polite"></p>`);
-  pb.querySelectorAll('[data-k]').forEach(r=>r.onclick=e=>{const b=e.target.closest('button');if(!b)return;o[r.dataset.k]=+b.dataset.v;savePF();r.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b))});
+  open_(tp('設定')+`<h3>移動と攻撃の操作</h3>${sg('cf',[[1,'2回押して実行'],[0,'1回で実行']])}<p class="nt">「2回押して実行」なら、1回目は下見だけです。どのマスを押しても駒は動きません。</p><h3>戦闘シーン</h3>${sg('fx',[[1,'表示する'],[0,'省略する']])}<h3>敵ターンの速さ</h3>${sg('spd',[[1,'標準'],[2,'速い'],[3,'最速']])}<h3>BGM</h3>${sg('bgm',[[0,'消す'],[1,'小'],[2,'中'],[3,'大']])}<h3>効果音</h3>${sg('snd',[[1,'鳴らす'],[0,'消す']])}<h3>記録の引っ越し</h3><p class="nt">進み具合はこのブラウザに保存されます。別の端末へ移すときは、この文字列をコピーして、移した先に貼り付けて読み込んでください。</p><textarea id="code" aria-label="記録コード">${btoa(encodeURIComponent(JSON.stringify(PF)))}</textarea><div class="row"><button id="cp">コピー</button><button id="im">貼り付けた記録を読み込む</button></div><p class="nt" id="ms" aria-live="polite"></p>`);
+  pb.querySelectorAll('[data-k]').forEach(r=>r.onclick=e=>{const b=e.target.closest('button');if(!b)return;o[r.dataset.k]=+b.dataset.v;savePF();if(r.dataset.k==='bgm'){if(BG&&level()){BG.g.gain.cancelScheduledValues(0);BG.g.gain.setValueAtTime(level(),AC.currentTime)}else bgm(want)}r.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b))});
   $('cp').onclick=()=>navigator.clipboard.writeText($('code').value).then(()=>$('ms').textContent='コピーしました',()=>{$('code').select();$('ms').textContent='選択しました。手動でコピーしてください'});
   $('im').onclick=()=>{try{const p=JSON.parse(decodeURIComponent(atob($('code').value.trim())));if(!Array.isArray(p.gens)||!Number.isFinite(p.medal)||!Number.isFinite(p.total))throw 0;usePF(p);savePF();prof();$('ms').textContent='読み込みました'}catch(e){$('ms').textContent='読み込めませんでした。文字列が途中で切れていないか確認してください'}}}
 const mtab=a=>`<div class="mw"><table class="mx"><tr><th></th>${a.map(t=>`<th>${UT[t].n}</th>`).join('')}</tr>${a.map(t=>`<tr><th>${UT[t].n}</th>${a.map(d=>{const m=MT[t][d];return`<td class="${m>=1.2?'g':m<=.8?'b':''}">${m>=1.45?'◎':m>=1.2?'○':m<=.6?'×':m<=.8?'△':'−'}</td>`}).join('')}</tr>`).join('')}</table></div>`;
@@ -897,8 +920,8 @@ function pHelp(){open_(tp('遊び方')+`<ol><li><b>動かす。</b>部隊をタ�
 
 /* ===== 18. 進行 ===== */
 function prof(){$('pfl').textContent=`${RANK[rankOf(PF.total)][1]}、勲功 ${PF.medal}`;$('bGo').hidden=!okb()&&!(S&&!S.over)}
-function home(){$('game').hidden=true;$('home').hidden=false;prof();sky()}
-function start(){shut();$('home').hidden=true;$('game').hidden=false;busy=0;air=null;fx=[];hide.clear();$('toast').innerHTML='';$('cut').hidden=true;
+function home(){$('game').hidden=true;$('home').hidden=false;prof();sky();bgm('title')}
+function start(){bgm(fieldTune());shut();$('home').hidden=true;$('game').hidden=false;busy=0;air=null;fx=[];hide.clear();$('toast').innerHTML='';$('cut').hidden=true;
   const a=S.act.map(i=>L[i]).filter(p=>!p.sea);box0=S.mode==='sc'?{x0:Math.min(...a.map(p=>p.x)),x1:Math.max(...a.map(p=>p.x)),y0:Math.min(...a.map(p=>p.y)),y1:Math.max(...a.map(p=>p.y))}:{x0:0,y0:0,x1:MAP.W,y1:MAP.H};
   size();const m=S.act.filter(i=>own(i)===S.me&&S.p[i].u.length),g=S.goals.map(i=>L[i]);const c=m.map(i=>[Math.min(...g.map(p=>Math.hypot(p.x-L[i].x,p.y-L[i].y))),i]).sort((x,y)=>x[0]-y[0])[0];
   const f=S.mode==='sc'?[c?L[c[1]]:g[0],...g.slice(0,2)]:[L[S.nat[S.me].cap||(c&&c[1])||S.goals[0]]];cam.x=f.reduce((s,p)=>s+p.x,0)/f.length;cam.y=f.reduce((s,p)=>s+p.y,0)/f.length;cam.z=Math.min(1.5,Math.max(document.body.classList.contains('ph')?.8:.95,VW/800));clampCam();hud();clear()}
@@ -906,7 +929,7 @@ function finish(){busy=1;hud();clear();const w=S.over===1,st=w?stars():0;let m=0
   if(w){m=S.mode==='sc'?Math.round(SC.find(s=>s.id===S.sid).m*(.6+.2*st)*[.8,1,1.3][S.diff]):Math.round((250+100*st+60*(HARD[S.e][S.me]||5))*[.8,1,1.4][S.diff]);
     if(S.mode==='sc'){if(PF.won[S.sid])m=Math.round(m*.4);PF.won[S.sid]=Math.max(st,PF.won[S.sid]||0)}else{if(PF.conq[S.e+S.me])m=Math.round(m*.6);PF.conq[S.e+S.me]=1}}
   else m=Math.min(20,S.kill);
-  const r0=rankOf(PF.total);PF.medal+=m;PF.total+=m;savePF();sv('bt',null);snd(w?'ok':'no');const r1=rankOf(PF.total);
+  const r0=rankOf(PF.total);PF.medal+=m;PF.total+=m;savePF();sv('bt',null);bgm(w?'win':'lose');if(!level())snd(w?'ok':'no');const r1=rankOf(PF.total);
   const cfg=S.mode==='sc'?{...SC.find(s=>s.id===S.sid),diff:S.diff}:{e:S.e,me:S.me,diff:S.diff};
   setTimeout(()=>{open_(`<h2>${w?'勝利':S.over===3?'時間切れ':'敗北'}</h2>${w?`<div class="st">${'★'.repeat(st)}${'☆'.repeat(3-st)}</div>`:''}<p>${Math.min(S.turn,S.T||999)}ターン、撃破${S.kill}、損失${S.lost}</p><p>勲功 <b style="font-size:26px;color:var(--gold)">+${m}</b></p>${r1>r0?`<p><b>${RANK[r1][1]}に昇進しました</b></p>`:''}<div class="row"><button id="e1">タイトルへ</button><button id="e2">指揮官と勲章</button><button id="e3" class="r">${w?(S.mode==='sc'?'次の戦役へ':'もう一度'):'再挑戦'}</button></div>`,'res');
     $('e1').onclick=()=>{shut();S=null;home()};$('e2').onclick=()=>{S=null;home();pGn()};$('e3').onclick=()=>{const q=w&&S.mode==='sc';S=null;if(q){home();pSc()}else fresh(cfg)}},500)}
